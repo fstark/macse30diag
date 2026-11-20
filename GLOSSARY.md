@@ -9,7 +9,7 @@ What the ROM does to one part of the logic board to give it a verdict. One test 
 _Avoid_: case, run
 
 **Case**:
-One execution of the ROM in MAME, with no fault or with one injected fault, compared with an expected report.
+One execution of the ROM in MAME, with no fault or with injected faults, compared with an expected report.
 _Avoid_: test, MAME test
 
 **Run**:
