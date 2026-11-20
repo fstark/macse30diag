@@ -1,0 +1,59 @@
+# macse30diag
+
+A diagnostic ROM for the Macintosh SE/30: it tests the logic board and writes what is wrong on the Mac's own screen. What it does and why, the ladder of tests, the report and the milestones are in [docs/SPEC.md](docs/SPEC.md). Read it before any work.
+
+## Build and test
+
+Nothing builds yet. Milestone M1 brings the toolchain and these three commands, and updates this section:
+
+- `make`: the ROM image.
+- `make test`: every MAME case against its expected report.
+- `make run`: the ROM in MAME's window.
+
+The last milestone brings `make simm`: the four chip files for a flash.
+
+Tools, from Homebrew: `m68k-elf-binutils`, `m68k-elf-gcc`, `mame`.
+
+The agent can't see the Mac's screen: the test harness saves MAME's picture and turns it back into text. An expected report is written from the design, before the code.
+
+## Hardware facts
+
+- Every address, register and chip behaviour is cited: a datasheet page, a schematic sheet, a MAME source line, or a dated reading on the real SE/30. Facts written from memory have already been wrong on this project.
+- The record is the "Hardware facts used" table and the "Open points" list of docs/SPEC.md. A change that checks or corrects a fact updates them in the same commit.
+
+## Real hardware
+
+- One healthy SE/30, two flights of stairs from the computer, and a ROM-inator as the ROM SIMM, flashed as four chips, which is slow.
+- The runs are Fred's and are all in the last milestone, close together. No earlier milestone has a flash phase or waits for a run.
+- What only a run can settle goes to "For the real SE/30" in docs/SPEC.md, with what to look at and what each outcome means.
+- There is no broken board. Faults are injected in MAME: docs/SPEC.md, "What the tests can show".
+
+## Implementing a milestone
+
+"Implement M2" (a row of the Milestones table of docs/SPEC.md) means the whole of this, without being asked for each part:
+
+1. **Ask first.** Read the row, the spec and the code it builds on, then ask the user the choices that are theirs, each with a recommended option (skill `grilling`). Settle them before writing.
+2. **Spec, design, plan** in `docs/mN-name/`, named after the milestone (`HELLO.md`, `HELLO_DESIGN.md`, `HELLO_PLAN.md`):
+   - spec: what the milestone adds and why, the user's decisions with the date, what the tests show;
+   - design: skill `feature-design`;
+   - plan: skill `feature-planning`.
+3. **Independent review.** A fresh sub-agent gets only the paths of the three docs. It checks the plan against the design and the spec, and both against the sources: each hardware fact against its citation, each test using only what an earlier ladder step proved, each report line within the 60 columns of the frame, each MAME option and script function existing. Fix every must-fix in the docs, then commit the docs.
+4. **Implement in one go** (skill `execute-plan`): every phase in order, one commit per phase, the plan's status table and implementation notes updated as you go. In the last milestone only, stop at the runs: run `make simm`, say what to look at on the screen and what each outcome means, and wait.
+5. **Finish.** `make test` green and the picture viewed, MAME's picture of the case with no fault saved in `docs/mN-name/` and shown to the user, the hardware facts, the open points and the "For the real SE/30" list of docs/SPEC.md updated, the milestone marked done with the date, the plan cut down to its status table and notes.
+
+## Skills
+
+When a step names a skill, read `.claude/skills/<name>/SKILL.md` and follow it.
+
+- `grilling`, `grill-with-docs`: settle decisions with the user, a round of questions at a time.
+- `domain-modeling`: the glossary, as terms are settled.
+- `feature-design`, `feature-planning`, `execute-plan`: design, plan, implementation of a milestone.
+- `handoff`: pass a conversation to a fresh session.
+
+## Docs
+
+- `docs/SPEC.md`: the project. It holds the decisions with their dates.
+- `GLOSSARY.md` at the repo root: the words used in the docs, in the code and on the Mac's screen.
+- `docs/STYLE.md`: the code conventions. It does not exist yet: the M1 design proposes them.
+- `docs/mN-name/` of a finished milestone is history: the code is the truth.
+- The user edits docs in parallel: commit only your own paths.

@@ -1,0 +1,244 @@
+# macse30diag — Spec
+
+A ROM for the Macintosh SE/30 that tests the logic board and writes what is wrong on the Mac's own screen. It goes on a programmable ROM SIMM that takes the place of the stock ROM while the board is being repaired. The Mac does not boot from it.
+
+## Why
+
+Leaking capacitors corrode the traces and chip pins of SE/30 boards. The symptom (no boot, stripes on the screen, no sound, no SCSI) says little about which line is broken. Diagnostics exist, but none reports on the Mac itself:
+
+| Tool | What it does | What is missing |
+|---|---|---|
+| Serial Test Manager, in the stock ROM | Runs tests on commands typed over the modem port. RAM tests return a mask of the failing data bits, the other tests an error code (their detail was not checked). | Needs a second computer and a serial cable. |
+| [Recon](https://recon-68k.github.io) | A PC application that drives the Serial Test Manager. Lists the failed address and data lines of the RAM. | Same needs. Source not published yet. |
+
+## What it reports
+
+| Level | Example | Needs | In this ROM |
+|---|---|---|---|
+| 1. Chip verdict | "SCSI: fail" | a pass/fail test | yes |
+| 2. Signal evidence | "SCSI: data bit 7 reads 0 whatever is written" | a test that walks each bit and each register | yes: the point of the project |
+| 3. Board location | "check the trace to pin N of the SCSI chip" | the board's netlist as a lookup table | no (later) |
+
+Level 2 goes a long way towards level 3. If this ROM runs, the bus is good at the CPU and at the ROM, so a bad bit seen at one chip only is on that chip's branch of the bus or inside the chip.
+
+## Decisions (2026-11-20)
+
+Decided by Fred:
+
+- A tool, not a ROM that stays in the Mac. So: no Apple code, an image free to share, and tests that may destroy the contents of RAM.
+- The report is on the Mac's screen, and the screen is the only output: nothing is plugged into the Mac.
+- No mapping to board locations in the first version.
+- No chip-level simulator (bodgewire) in the loop: too slow to give a usable Mac, and not needed without board locations.
+- Real hardware is one healthy SE/30 and a ROM-inator as the ROM SIMM, flashed as four chips. There is no broken board to test on.
+- MAME is the test bench of every milestone but the last. All the runs on the real SE/30 are in the last milestone, close together, with as many flashes as it takes. A run costs two flights of stairs and a slow flash, and runs spread over weeks cost far more than the same runs in one sitting.
+- Text in an 8×8 font: 64 columns and 42 rows. A taller font would leave fewer rows for evidence lines.
+- The report is in a frame of box characters, from M1. Expected reports are compared as text, so a frame added late would mean rewriting each of them.
+- Everything up to and including the Video RAM result is drawn with no workspace, so a video RAM fault is reported on the screen it damages. If the part of video RAM that holds the picture does not work, nothing can be read: accepted.
+- The workspace (stack, variables) is in video RAM. The ROM never uses main RAM for itself.
+- Assembly up to step 3 of the ladder, C after it, both built with GCC.
+- The tests repeat until power off, to catch faults that come and go. Video RAM is tested once, at power on.
+
+## Rules
+
+1. A test uses only what earlier tests have proved.
+2. It never hangs: every wait has a timeout.
+3. It never goes silent: a line is drawn as soon as its test ends.
+4. It is harmless to the machine: nothing is written to a SCSI drive or a floppy, and the clock chip's settings are left alone.
+5. Quick checks before long ones: every chip gets a verdict within seconds, the long RAM test runs in the later passes.
+6. A test keeps its evidence: it reports what it read, not only pass or fail.
+
+## The ladder
+
+| Step | What it proves | Workspace | If it fails |
+|---|---|---|---|
+| 1. Start | The code runs: CPU, clock, reset, ROM select, the bus between CPU and ROM. | registers | Nothing shows. This ROM cannot say more. |
+| 2. ROM checksum | The whole ROM reads back correctly. | registers | Reported, then it goes on: later results may be wrong. |
+| 3. Video RAM | The 64K of video RAM: data lines, address lines, cells. The screen flickers with the test patterns, the first sign of life. | registers | Reported on the screen, as well as the fault lets it show. The report stops here. |
+| 4. VIA1, VIA2 | Registers, timers, the interrupt reaching the CPU. | video RAM | Later steps that need a VIA say so in their line. |
+| 5. Main RAM | The overlay switches off. Then per bank: size, data lines, address lines, down to the SIMM. | video RAM | Reported per bank and SIMM. |
+| 6. The rest | SCC, SCSI, sound, SWIM, clock chip, ADB, FPU, video ROM. | video RAM | Reported per chip. |
+
+- After step 3 the screen is cleared on page 2. The frame, the title and the lines of steps 1 to 3 are drawn, with the Video RAM evidence lines if it failed, still with no workspace: the text routine uses registers only. Text on a screen with a few bad bits stays readable. If the CPU cannot write video RAM at all, nothing shows, as in step 1.
+- If video RAM passed, the stack and variables then go in page 1.
+- Steps 1 to 3 have no stack: a subroutine gets its return address in a register.
+- The VIAs come before main RAM because main RAM depends on them: a VIA1 pin switches the overlay off (the ROM shown at address 0 after reset, hiding the first 256K of RAM), and VIA2 pins give the glue logic the size of bank A.
+- Exception vectors are in ROM, through the 68030's vector base register. From step 4 on, a bus error on a dead chip becomes a line of the report. Steps 1 to 3 touch nothing that could fault, as there is no stack to take the exception.
+- Steps 1 to 3 run once, at power on. A pass repeats steps 4 to 6. The video RAM test wipes the memory that by then holds the screen and the workspace, so it is not repeated: a video RAM fault that comes and goes shows as wrong pixels or a crash, not as a line of the report.
+
+### The register walk
+
+One routine tests every chip of steps 4 and 6, driven by a table: the chip's address, its registers that hold a written value, its interrupt. It checks:
+
+- the data lines, by walking a bit through a register;
+- the register-select lines, by writing a different value to each register and looking for two that answer as one;
+- the interrupt line, by making the chip raise it;
+- the chip's clock, by watching a timer count.
+
+An open line does not read as 0. It reads as what was last on the bus, which can be the value just written. So between a write and the read that checks it, the walk puts the opposite value on the same bus lines with a write elsewhere.
+
+## The report
+
+512×342 pixels in an 8×8 font give 64 columns and 42 rows. The frame takes two rows, and on each side one column and one column of margin: the lines inside it have 60 columns and 40 rows. One line per test: name, what was found, verdict. Evidence lines follow a failed test, indented.
+
+```
+╔══════════════════════════════════════════════════════════════╗
+║ SE/30 DIAG 0.1                                        PASS 1 ║
+╟──────────────────────────────────────────────────────────────╢
+║ CPU and ROM       code is running                         OK ║
+║ ROM checksum      3A7F19C2                                OK ║
+║ Video RAM         64K                                     OK ║
+║ VIA1              registers, timers, interrupt            OK ║
+║ VIA2              registers, timers, interrupt            OK ║
+║ Main RAM          A: 4 x 1M   B: 4 x 256K               FAIL ║
+║   Bank A, SIMM 3: data bit 5 reads 1 whatever is written     ║
+║   Bank B: address line 7 has no effect                       ║
+║ SCC               registers, interrupt                    OK ║
+║ SCSI              registers                             FAIL ║
+║   Data bit 7 reads 0 whatever is written                     ║
+║ Sound                                              NO ANSWER ║
+║ SWIM              registers                               OK ║
+║ Clock chip        seconds advance                         OK ║
+║ ADB               controller answers                      OK ║
+║ FPU               68882                                   OK ║
+╟──────────────────────────────────────────────────────────────╢
+║ 3 faults. The tests repeat until power off.                  ║
+╚══════════════════════════════════════════════════════════════╝
+```
+
+| Verdict | Meaning |
+|---|---|
+| OK | Every check of the test passed. |
+| FAIL | The chip answers, and a check failed. Evidence lines follow. |
+| NO ANSWER | Nothing comes back from the chip. |
+| SKIPPED | A step this test needs has failed. |
+
+| Evidence line | Points to |
+|---|---|
+| data bit N reads 0 (or 1) whatever is written | a line stuck, or shorted to ground (or +5 V) |
+| data bit N does not follow writes | an open line |
+| data bits N and M move together | a short between two lines |
+| address line N has no effect | an open or stuck line: two registers or cells answer as one |
+| address lines N and M move together | a short between two lines |
+| interrupt never arrives, interrupt stuck on | the interrupt line, or the VIA input it goes through |
+| timer does not count, seconds do not advance | the chip's clock |
+| NO ANSWER | chip select, power or a dead chip: they cannot be told apart |
+
+- A failure seen in any pass stays on the screen. `PASS n` counts the passes.
+- No key is needed at any point: ADB may be dead.
+
+## Hardware facts used
+
+Read on 2026-11-20 from MAME's source (`src/mame/apple/macii.cpp`) and the RetroTech wiki. Not yet checked against a board or the schematic.
+
+| What | Value | Source |
+|---|---|---|
+| CPU | 68030 at 15.6672 MHz | MAME |
+| ROM | at `$4000 0000`, stock image 256K, repeated up to `$4FFF FFFF` | MAME, wiki |
+| Overlay | after reset the ROM is also at address 0; VIA1 port A bit 4 at 0 switches it off | MAME |
+| Video RAM | 64K at `$FE00 0000`: page 1 at `+$0000`, page 2 at `+$8000` | MAME, wiki |
+| Page shown | chosen by VIA1 port A bit 6; page 2 after reset | MAME, wiki |
+| Picture | 512×342, 1 bit a pixel, 64 bytes a line, starts `$40` into the page, a 1 is black | MAME |
+| Room left | the picture takes 21 888 bytes of page 2, so page 1 (32K) is free for the workspace | computed |
+| Video ROM | 8K at `$FEFF E000` (the wiki says `$FEFF 0000`) | MAME |
+| VIA1, VIA2 | `$5000 0000`, `$5000 2000` | MAME, wiki |
+| SCC | `$5000 4000` | MAME, wiki |
+| SCSI | registers `$5001 0000`, handshake `$5000 6000`, pseudo-DMA `$5001 2000` | MAME |
+| Sound | `$5001 4000` | MAME, wiki |
+| SWIM | `$5001 6000` | MAME, wiki |
+
+The ROM does not touch VIA1 before step 4, so it relies on the reset state for the first three steps: page 2 shown, overlay on.
+
+## Toolchain
+
+| For | Tool | State |
+|---|---|---|
+| Assembling, compiling, linking | `m68k-elf-binutils` 2.47 and `m68k-elf-gcc` 16.2.0, from Homebrew. One toolchain for the assembly and the C, built with `-m68030 -ffreestanding -nostdlib`: no C library. | available, not installed. Homebrew lists no bottle for them on this macOS (`brew info`, 2026-11-20), so the install probably builds them from source. |
+| Running and debugging | `mame` 0.289, from Homebrew, driver `macse30` | available, not installed |
+| Building | a Makefile | to write |
+| Real board | Fred's ROM-inator as the ROM SIMM, flashed as four chips | owned |
+
+- **Image:** `build/macse30diag.rom`, 262 144 bytes, plain binary, linked at `$4000 0000`. Its first 8 bytes are the reset stack pointer and start address. A host script writes the checksum into the image after linking.
+- **MAME:** the driver is not flagged as imperfect. It loads `97221136.rom` (256K, replaced by our image) and `se30vrom.uk6` (8K, the stock video ROM) from a `macse30` ROM directory. Its debugger shows registers, memory and breakpoints. `make run` opens the image in MAME's window, to look at the screen without a run on the real SE/30.
+- **Fault injection:** a MAME Lua script installs a tap on a range of addresses, for reads or for writes (`space:install_read_tap`, `space:install_write_tap`). The tap gets the address and the data, and can return changed data (checked in MAME's documentation, 2026-11-20). That is exactly a level-2 fault: a read tap on the SCSI chip that clears bit 7 is "data bit 7 reads 0 whatever is written".
+- **Limits of taps:** a tap changes data only, so a broken interrupt line cannot be injected this way. MAME may drop a tap when the memory map changes, as when the overlay switches off: the script then reinstalls it.
+- **Cases:** a case is one execution of the image in MAME, with no fault or with one injected fault. A script runs each case and saves the picture. A host script turns the picture back into 42 lines of text, frame included, with the ROM's own font, and compares them with the case's expected report. Video RAM faults are injected on reads only: the picture MAME keeps stays clean, so the report can still be read from it.
+- **Limits of MAME:** it is a model. ADB is emulated at a high level, so the ADB test cannot be trusted there. What an absent chip returns is MAME's choice, not the board's.
+- **ROM SIMM:** the image is split over the ROM SIMM's four flash chips, one byte of each 32-bit word per chip, and each chip is programmed on its own. `make simm` writes the four files. It comes with the last milestone, where it is first checked with no run: applied to an image Fred has already flashed with success, it must give back the four chip files that worked. That set is not ours to share and stays out of the repo. A USB programmer writes the ROM SIMM as a whole (BMOW's is discontinued; the dougg3 design is open and CayMac sells one): worth having if flashing becomes frequent. Someone with only a dead SE/30 needs a ROM SIMM flashed by someone else.
+
+## What the tests can show
+
+There is no broken SE/30 to test on, and a run is costly: the SE/30 is two flights of stairs from the computer, and the flash is slow.
+
+| Where | Shows | Cannot show |
+|---|---|---|
+| MAME, no fault | the report and its layout | that the real chips behave like MAME's |
+| MAME, injected faults | each evidence line appears for its fault | that a real fault looks like the injected one |
+| The healthy SE/30 | no false alarm: every line reads OK. Reset, video RAM and the addresses are right. | that a fault is caught |
+| The healthy SE/30, RAM faults made by hand | a removed SIMM, or tape over one SIMM contact (to try), is reported as it should be | faults on the soldered chips |
+| A broken board, at someone else's | the rest | |
+
+- The runs on the real SE/30 are all in the last milestone, close together. Until then every milestone is done in MAME, and adds what only a run can settle to the list below. A run shows the raw values it read.
+- A report that is wrong on a broken board can only be found by someone who has one. The image is free to share for that.
+
+## For the real SE/30
+
+What only a run can settle. Each milestone adds its rows, and the last milestone works through the list.
+
+| What | Look at | What each outcome means |
+|---|---|---|
+| The chip split of `make simm` (open point 3) | First, with no run: the known-good set. Then the first run: the frame and the title. | Nothing shows: the split, or one of the facts of the next row. |
+| The facts steps 1 to 3 rely on: the reset state (page 2 shown, overlay on), the video RAM address, where the picture starts | The frame: whole, and at the edges of the screen. | A picture that is shifted, cut or absent: one of these facts is wrong. |
+| No false alarm | Every line of the report. | A line that is not OK on the healthy board is an error of the ROM, or a difference between MAME and the board. The raw values on the line say which. |
+| What a read returns where no chip answers: a bus error or a floating value (open point 4) | To design with the register walk. | The walk handles both. This says which one a NO ANSWER is on a real board. |
+| ADB, which MAME models at a high level | The ADB line. | Not OK: the test fits MAME's model and not the chip. Rework it from the raw values. |
+| The FPU, if MAME does not model it (open point 8) | The FPU line. | As for ADB. |
+| The video ROM's address, if the schematic does not settle it (open point 7) | The video ROM line. | Which of the two addresses answers. |
+| RAM faults made by hand: a removed SIMM, tape over one SIMM contact (to try) | The Main RAM line and its evidence lines. | The fault is reported at the socket that was touched, or the map of data bits to sockets (open point 5) is wrong. |
+
+## Milestones
+
+M1 to M6 are done in MAME. M7 holds every run on the real SE/30.
+
+| Milestone | Contents | Done when |
+|---|---|---|
+| M1 Hello | toolchain, `make`, `make test`, `make run`; steps 1 to 3; the frame, the title and the lines up to Video RAM | the case with no fault, and the cases with an injected ROM or video RAM fault, give their expected reports |
+| M2 VIAs | C, the workspace, the exception vectors, the register walk, VIA1 and VIA2 (step 4) | the cases with injected VIA faults give their expected reports |
+| M3 Main RAM | step 5 | the cases with injected RAM faults give their expected reports, per bank and SIMM |
+| M4 SCC and SCSI | two more tables for the register walk | the cases with injected bus faults give their expected reports |
+| M5 The rest | sound, SWIM, clock chip, ADB, FPU, video ROM | every line reads as expected in MAME, and what MAME cannot model is on the list for the real SE/30 |
+| M6 Passes | repeated passes, the long RAM test | a fault injected in one pass only is caught and stays on the screen |
+| M7 Real SE/30 | `make simm`, checked against the known-good set; then the runs, working through "For the real SE/30" | every line reads OK on the healthy SE/30, and a removed SIMM is reported at its socket |
+
+## Not in scope
+
+- Booting the Mac, or staying in the machine.
+- Board locations (level 3). Later, as a lookup table from the netlist.
+- A report over the modem port, for boards where the CPU cannot write video RAM. Later, as an option.
+- Faults that stop step 1: no clock, no reset, a dead CPU, a ROM that is not selected.
+- What the CPU cannot read back: the sound output stage, the floppy mechanism, the analog board and CRT.
+- Other Macs. The IIx and IIcx share the stock ROM and most of the map: later.
+
+## Open points
+
+1. Does MAME start with a ROM of the wrong checksum, and with a dummy `se30vrom.uk6`? Expected: it warns and runs.
+2. How the Lua script is started, saves the picture and ends the run. The functions exist (`video:snapshot()`, `machine:exit()`); the command-line options (`-autoboot_script`, running without a window) were read in a summary only.
+3. Which byte of each 32-bit word goes on which of the ROM SIMM's four chips, and the size each chip's file must have. For M7, first against the known-good set.
+4. On a real board, does a dead or absent chip give a bus error or a floating read? The walk must handle both.
+5. Which data bits go to which SIMM socket, and which byte of the data bus the 8-bit chips use. From the schematic.
+6. How VIA2's RAM-size pins place bank B, and what main RAM is reachable when a VIA is dead.
+7. The video ROM's address: MAME and the wiki differ.
+8. Whether MAME emulates the FPU on this driver: no FPU device was found in its source file.
+9. Which registers of each chip hold a written value (SCSI, SWIM, sound). From the datasheets.
+10. A public-domain 8×8 font, with the box characters of the frame.
+11. For M1: where the frame's bottom edge sits (under the last line, or at the bottom of the screen), and what the report does when it is longer than the 40 rows inside the frame.
+12. For M6: whether video RAM is retested in the later passes, one cell at a time with its value put back.
+13. For M7: how the chip files reach the computer with the flasher, and how the screen comes back to the agent. A phone photo can be read.
+
+## References
+
+- [Recon](https://recon-68k.github.io): tests, supported Macs.
+- [Diagnostic Serial Console](https://retrotechwiki.com/Diagnostic_Serial_Console) (RetroTech wiki): the Serial Test Manager's commands, test numbers, result format and the SE/30 map.
+- [MAME, `macii.cpp`](https://github.com/mamedev/mame/blob/master/src/mame/apple/macii.cpp): the `macse30` driver.
+- [Mac ROM-inator II](https://bigmessowires.com/mac-rom-inator-ii/) and its [programming page](https://www.bigmessowires.com/mac-rom-inator-ii-programming/).
+- [mac-rom-simm-programmer](https://github.com/dougg3/mac-rom-simm-programmer): the open programmer.
+- Doug Brown, "Finding a broken trace on my old Mac with the help of its ROM diagnostics" (December 2025): cited by the wiki, not read yet.
