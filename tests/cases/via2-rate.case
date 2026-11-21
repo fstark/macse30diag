@@ -2,7 +2,7 @@ fault: via_high_add(2, 5, -16)
 fault: via_high_add(2, 9, -16)
 ---
 ╔══════════════════════════════════════════════════════════════╗
-║ SE/30 DIAG 0.2                                               ║
+║ SE/30 DIAG 0.3                                               ║
 ╟──────────────────────────────────────────────────────────────╢
 ║ CPU and ROM       code is running                         OK ║
 ║ ROM checksum      {STORED}                                OK ║

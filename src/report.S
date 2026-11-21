@@ -294,7 +294,7 @@ report:
         bra     halt
 
         .section .rodata
-s_title:        .asciz  "SE/30 DIAG 0.2"
+s_title:        .asciz  "SE/30 DIAG 0.3"
 s_cpu:          .asciz  "CPU and ROM"
 s_running:      .asciz  "code is running"
 s_rom:          .asciz  "ROM checksum"

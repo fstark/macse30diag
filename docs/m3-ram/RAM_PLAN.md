@@ -5,7 +5,7 @@ Spec: [RAM.md](RAM.md)
 
 | Phase | Description | Status |
 |-------|-------------|--------|
-| 1 | Bench: RAM size per case, taps across map changes, RAM faults; the frame's last-row rule | |
+| 1 | Bench: RAM size per case, taps across map changes, RAM faults; the frame's last-row rule | Done 2026-11-21 |
 | 2 | Overlay off, the banks found and sized, the Main RAM line | |
 | 3 | Data lines per SIMM | |
 | 4 | Address lines per bank | |
@@ -16,7 +16,10 @@ Test gate:  `make test`
 
 ## Implementation notes
 
-(Filled in by the executor: where a phase differed from the plan, and why.)
+**Phase 1** (2026-11-21):
+
+- `tap()` in `bench.lua` reads the tap's own `addrstart` (`ref-mem.rst:208`) to decide whether it goes in `bench.low_taps`, instead of each call passing its start.
+- The 28 earlier cases pass with MAME at 8 MB and title 0.3. The RAM faults and the reinstall path are first exercised in phases 2 and 3.
 
 ---
 

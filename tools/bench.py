@@ -3,7 +3,8 @@
 
   bench.py [CASE...]   every tests/cases/*.case, or the cases named
 
-A case file is zero or more "fault: <Lua call>" lines, a line "---", then the
+A case file is zero or more "fault: <Lua call>" lines, at most one "ram: SIZE"
+line (MAME's -ramsize, 8M when absent), a line "---", then the
 42 rows of the expected screen. {STORED} is replaced by the CRC stored in the
 image, {CRC_RD} by the CRC of the image with the case's rom_flip applied.
 In a fault line, {SYM name} is the address of symbol name, from the ELF file.
@@ -29,6 +30,7 @@ import screen  # noqa: E402
 SECONDS = 2
 
 MAME = os.environ.get("MAME", "mame")
+DEFAULT_RAM = "8M"      # MAME's -ramsize when a case has no ram: line
 IMAGE = os.path.join(ROOT, "build", "macse30diag.rom")
 ELF = os.path.join(ROOT, "build", "macse30diag.elf")
 NM = os.environ.get("NM", "m68k-elf-nm")
@@ -45,9 +47,12 @@ def parse(path):
         sys.exit(f"{path}: no '---' line")
     sep = lines.index("---")
     faults = []
+    ram = DEFAULT_RAM
     for line in lines[:sep]:
         if line.startswith("fault:"):
             faults.append(line[len("fault:"):].strip())
+        elif line.startswith("ram:"):
+            ram = line[len("ram:"):].strip()
         elif line.strip():
             sys.exit(f"{path}: not a fault line: {line!r}")
     rows = lines[sep + 1:]
@@ -55,7 +60,7 @@ def parse(path):
         rows.pop()
     if len(rows) != screen.ROWS:
         sys.exit(f"{path}: {len(rows)} rows, expected {screen.ROWS}")
-    return faults, rows
+    return faults, ram, rows
 
 
 def symbols():
@@ -92,7 +97,7 @@ def crc_read(image, faults):
 
 
 def run(name, image, table):
-    faults, expected = parse(os.path.join(CASES, name + ".case"))
+    faults, ram, expected = parse(os.path.join(CASES, name + ".case"))
     faults = [resolve(f, table) for f in faults]
     stored = crc.stored(image)
     expected = [r.replace("{STORED}", f"{stored:08X}")
@@ -114,7 +119,7 @@ def run(name, image, table):
     cmd = [MAME, "macse30", "-rompath", ROMPATH,
            "-video", "none", "-sound", "none", "-nothrottle", "-skip_gameinfo",
            "-noreadconfig", "-nonvram_save", "-snapview", "native", "-nosnapbilinear",
-           "-str", "60",
+           "-str", "60", "-ramsize", ram,
            "-cfg_directory", d, "-nvram_directory", d, "-snapshot_directory", d,
            "-autoboot_script", os.path.join(d, "case.lua")]
     try:

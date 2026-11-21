@@ -3,6 +3,10 @@
 #include "diag.h"
 
 static int next_row;    /* the next free row; 0 means ROW_FIRST */
+static int overflowed;  /* a line did not fit: ROW_LAST says so */
+
+static const char blank[COLUMNS + 1] =
+    "                                                            ";
 
 char *put_str(char *p, const char *s)
 {
@@ -27,10 +31,20 @@ char *put_dec(char *p, uint32_t v)
     return p;
 }
 
+/* The next free row, or -1 past ROW_LAST: then, once, ROW_LAST becomes
+   "and more not shown" (docs/m3-ram/RAM_DESIGN.md, section 6). */
 static int take_row(void)
 {
     if (next_row == 0)
         next_row = ROW_FIRST;
+    if (next_row > ROW_LAST) {
+        if (!overflowed) {
+            overflowed = 1;
+            text_at(ROW_LAST, 0, blank);
+            text_at(ROW_LAST, 2, "and more not shown");
+        }
+        return -1;
+    }
     return next_row++;
 }
 
@@ -40,6 +54,8 @@ void report_line(const char *name, const char *found, const char *verdict)
     int row = take_row();
     int len = 0;
 
+    if (row < 0)
+        return;
     while (verdict[len])
         len++;
     text_at(row, 0, name);
@@ -49,7 +65,10 @@ void report_line(const char *name, const char *found, const char *verdict)
 
 void evidence(const char *text)
 {
-    text_at(take_row(), 2, text);
+    int row = take_row();
+
+    if (row >= 0)
+        text_at(row, 2, text);
 }
 
 void summary(int faults)

@@ -23,6 +23,24 @@ local function keep(x)
     return x
 end
 
+-- A tap is kept. One below 0x40000000 is also put back whenever the memory
+-- map changes there (the overlay going off, a new RAM size code): a change of
+-- the map drops the taps in it (emumem_hedr.ipp:268-282,
+-- luaengine_mem.cpp:230-306). The ROM, VIA and video RAM taps are elsewhere.
+bench.low_taps = {}
+
+-- Set on the first "rw" change: the overlay went off (macii.cpp:586). Until
+-- then the RAM taps pass their data: they would change the reset vectors,
+-- read through the overlay at 0 (m68kcpu.cpp:868-871).
+bench.overlay_off = false
+
+local function tap(t)
+    if t.addrstart < 0x40000000 then
+        table.insert(bench.low_taps, t)
+    end
+    return keep(t)
+end
+
 -- The video RAM faults share one tap, which applies them in the order called.
 -- Each change is function(address, data) -> data.
 local vram_changes = nil
@@ -30,7 +48,7 @@ local vram_changes = nil
 local function vram_change(f)
     if not vram_changes then
         vram_changes = {}
-        keep(space():install_read_tap(VRAM, VRAM_END, "bench_vram",
+        tap(space():install_read_tap(VRAM, VRAM_END, "bench_vram",
             function(offset, data, mask)
                 local v = data
                 for _, change in ipairs(vram_changes) do
@@ -76,7 +94,7 @@ local function via_change(v, f)
     if not via_changes[v] then
         via_changes[v] = {}
         local base = VIA[v]
-        keep(space():install_read_tap(base, base + VIA_SIZE - 1, "bench_via" .. v,
+        tap(space():install_read_tap(base, base + VIA_SIZE - 1, "bench_via" .. v,
             function(offset, data, mask)
                 if via_reading then
                     return
@@ -157,7 +175,7 @@ end
 -- write, only change it (luaengine_mem.cpp:287-291).
 function via_write(v, reg, from, to)
     local start = VIA[v] + reg * 0x200
-    keep(space():install_write_tap(start, start + 0x1FF, "bench_via_w" .. v,
+    tap(space():install_write_tap(start, start + 0x1FF, "bench_via_w" .. v,
         function(offset, data, mask)
             if lane_byte(data, mask) == from then
                 return all_lanes(to) & mask | data & ~mask
@@ -165,12 +183,80 @@ function via_write(v, reg, from, to)
         end))
 end
 
+-- Main RAM, from M3 (docs/m3-ram/RAM_DESIGN.md, section 9): the faults of
+-- one range share a tap, applied in the order called. lo and hi bound the
+-- addresses, bits are the CPU's (D0-D31 of the long), a lane is a byte of the
+-- long (0: D0-7 ... 3: D24-31), and a lane stands for a SIMM of the bank.
+local ram_ranges = {}
+local ram_reading = false
+
+local function ram_change(lo, hi, f)
+    local key = lo .. ":" .. hi
+    local r = ram_ranges[key]
+    if not r then
+        r = { changes = {} }
+        ram_ranges[key] = r
+        tap(space():install_read_tap(lo, hi, "bench_ram_" .. key,
+            function(offset, data, mask)
+                if ram_reading or not bench.overlay_off then
+                    return
+                end
+                local v = data
+                for _, change in ipairs(r.changes) do
+                    v = change(offset, v) & 0xFFFFFFFF
+                end
+                if v ~= data then
+                    return v
+                end
+            end))
+    end
+    table.insert(r.changes, f)
+end
+
+-- A data bit forced to x.
+function ram_stuck(lo, hi, bit, x)
+    local m = 1 << bit
+    ram_change(lo, hi, function(a, d)
+        if x ~= 0 then return d | m else return d & ~m end
+    end)
+end
+
+-- Data bit m reads as data bit n.
+function ram_follow(lo, hi, m, n)
+    ram_change(lo, hi, function(a, d)
+        if (d >> n) & 1 ~= 0 then return d | (1 << m) else return d & ~(1 << m) end
+    end)
+end
+
+-- The byte of one lane reads x: a missing or dead SIMM.
+function ram_dead(lo, hi, lane, x)
+    local shift = 8 * lane
+    ram_change(lo, hi, function(a, d)
+        return (d & ~(0xFF << shift)) | ((x & 0xFF) << shift)
+    end)
+end
+
+-- Address line `line` with no effect on reads: an address with that bit set
+-- reads the long with it clear.
+function ram_alias(lo, hi, line)
+    local bit = 1 << line
+    ram_change(lo, hi, function(a, d)
+        if a & bit == 0 then
+            return d
+        end
+        ram_reading = true
+        local x = space():read_u32(a & ~bit)
+        ram_reading = false
+        return x
+    end)
+end
+
 -- The long at addr reads x.
 function rom_long(addr, x)
     if addr % 4 ~= 0 then
         error("rom_long: address not a multiple of 4")
     end
-    keep(space():install_read_tap(addr, addr + 3, "bench_rom_long",
+    tap(space():install_read_tap(addr, addr + 3, "bench_rom_long",
         function(offset, data, mask)
             return x
         end))
@@ -180,7 +266,7 @@ end
 function rom_flip(off, bit)
     local addr = ROM + (off & ~3)
     local flip = 1 << (8 * (3 - (off & 3)) + bit)
-    keep(space():install_read_tap(addr, addr + 3, "bench_rom",
+    tap(space():install_read_tap(addr, addr + 3, "bench_rom",
         function(offset, data, mask)
             return data ~ flip
         end))
@@ -240,6 +326,14 @@ function bench.start(args)
     if args.faults then
         args.faults()
     end
+    bench.remap = keep(space():add_change_notifier(function(what)
+        if what == "rw" then
+            bench.overlay_off = true
+        end
+        for _, t in ipairs(bench.low_taps) do
+            t:reinstall()
+        end
+    end))
     local done = false
     bench.frames = keep(emu.add_machine_frame_notifier(function()
         if done or manager.machine.time:as_double() < args.seconds then
