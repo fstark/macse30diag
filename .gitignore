@@ -1,3 +1,4 @@
 build/
+apple/
 venv/
 __pycache__/
