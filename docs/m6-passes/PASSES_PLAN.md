@@ -5,7 +5,7 @@ Spec: [PASSES.md](PASSES.md)
 
 | Phase | Description | Status |
 |-------|-------------|--------|
-| 1 | The pass loop, the bench's stop, whole rows, PASS n, the RAM zone's frame; every case at the end of pass 1 | |
+| 1 | The pass loop, the bench's stop, whole rows, PASS n, the RAM zone's frame; every case at the end of pass 1 | Done 2026-11-21 |
 | 2 | Kept captures and tallies, the merge, "came and went", the once-only actions | |
 | 3 | Video RAM's lines in later passes | |
 | 4 | The cell test and its RAM zone | |
@@ -17,6 +17,8 @@ Test gate:  `make test`
 ## Implementation notes
 
 (Filled in by the executor: where a phase differed from the plan, and why.)
+
+- **Phase 1.** The bench's two taps on `pass_number` and `pass_limit` act only on accesses made from `c_main`'s code (`CURPC` between `c_main` and its end, from `nm -S`): step 3's video RAM test writes and reads those addresses too, and the read tap made its cell test see a bad cell. `make test` takes 26 s (the cases now end at the first summary, about 2 s emulated).
 
 ---
 

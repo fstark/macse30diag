@@ -1,6 +1,10 @@
-/* main.c: the steps after video RAM, then the summary.
-   See docs/m2-vias/VIAS_DESIGN.md, section 5.2. */
+/* main.c: the passes: steps 4 to 6 again and again, until power off.
+   See docs/m2-vias/VIAS_DESIGN.md, section 5.2, and
+   docs/m6-passes/PASSES_DESIGN.md, section 5.1. */
 #include "diag.h"
+
+volatile uint32_t pass_number;  /* the pass running, from 1: the bench watches it */
+volatile uint32_t pass_limit;   /* the bench's stop: 0 on the board, never written here */
 
 static struct result r1, r2, rs, rz;
 static struct ram_result rr;
@@ -11,10 +15,11 @@ static struct adb_result ad;
 static struct fpu_result fp;
 static struct vrom_result vr;
 
-void c_main(int rom_fault)
+static void one_pass(int rom_fault)
 {
     int faults = rom_fault;
 
+    report_begin();
     scc_reset();                           /* first: no stray SCC interrupt in the VIA tests */
     walk(&via1_chip, &r1);
     walk(&via2_chip, &r2);
@@ -43,6 +48,18 @@ void c_main(int rom_fault)
     faults += fpu_report(fpu_test(&fp) == 0, &fp);
     vrom_test(&vr);
     faults += vrom_report(&vr);
+    report_end();
     summary(faults);
-    stop();
+}
+
+void c_main(int rom_fault)
+{
+    zone_frame();
+    zone_text("RAM cells: start after the first pass", "");
+    for (pass_number = 1;; pass_number++) {
+        title_pass(pass_number);
+        one_pass(rom_fault);
+        if (pass_number == pass_limit)
+            stop();
+    }
 }

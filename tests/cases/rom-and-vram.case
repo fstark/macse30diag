@@ -2,7 +2,7 @@ fault: rom_flip(0x3FF00, 0)
 fault: vram_stuck(5, 0)
 ---
 ╔══════════════════════════════════════════════════════════════╗
-║ SE/30 DIAG 0.5                                               ║
+║ SE/30 DIAG 0.6                                               ║
 ╟──────────────────────────────────────────────────────────────╢
 ║ CPU and ROM       code is running                          ✓ ║
 ║ ROM checksum      {CRC_RD}, expected {STORED}              × ║

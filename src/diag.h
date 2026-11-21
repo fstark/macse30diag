@@ -4,9 +4,13 @@
 
 #include <stdint.h>
 
-/* The report's rows, as M1's assembly lays them out. */
+/* The report's rows, as M1's assembly lays them out; from M6 the RAM zone
+   takes rows 37 and 38 (docs/m6-passes/PASSES_DESIGN.md, section 4). */
+#define ROW_TITLE   1
 #define ROW_FIRST   6       /* the first row after Video RAM */
-#define ROW_LAST    38      /* the last row of tests */
+#define ROW_LAST    36      /* the last row of tests */
+#define ZONE_RULE   37      /* the RAM zone's divider */
+#define ZONE_ROW    38      /* the RAM zone */
 #define ROW_SUMMARY 40
 #define COL_FOUND   18
 #define COLUMNS     60
@@ -16,6 +20,8 @@
 #define V_OK        "\x0e"
 #define V_FAIL      "\x0f"
 #define V_SKIP      "\x10"
+#define V_FULL      "\x11"  /* the RAM zone's bar: done, to do */
+#define V_EMPTY     "\x12"
 
 /* crt.S */
 void text_at(int row, int col, const char *s);
@@ -37,6 +43,12 @@ char *put_dec(char *p, uint32_t v);
 void report_line(const char *name, const char *found, const char *verdict);
 void evidence(const char *text);
 void pin_evidence(const char *pos, uint8_t pin, const char *signal, const char *what);
+void report_row(int row, const char *name, const char *found, const char *verdict);
+void report_begin(void);            /* the pass's rows start at ROW_FIRST again */
+void report_end(void);              /* rows from the next one to ROW_LAST blanked */
+void title_pass(uint32_t n);        /* "PASS n" at the end of the title row */
+void zone_frame(void);              /* the RAM zone's divider */
+void zone_text(const char *left, const char *right);   /* the zone's row, whole */
 void summary(int faults);
 
 /* walk.c: the register walk, for any chip of the table.
@@ -201,7 +213,8 @@ int  vrom_report(const struct vrom_result *r);         /* draws; 1 if a fault */
 void *memset(void *d, int c, unsigned long n);
 void *memcpy(void *d, const void *s, unsigned long n);
 
-/* main.c */
+/* main.c: the passes. pass_limit is the bench's stop: 0 on the board. */
+extern volatile uint32_t pass_number, pass_limit;
 void c_main(int rom_fault) __attribute__((noreturn));
 
 #endif

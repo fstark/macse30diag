@@ -1,12 +1,17 @@
 /* text.c: the report's lines, drawn through text_at (crt.S), which uses the
-   one glyph routine of M1. See docs/m2-vias/VIAS_DESIGN.md, section 6. */
+   one glyph routine of M1. A row is always written whole, 60 columns, so a
+   pass that draws the same text again leaves the screen as it was.
+   See docs/m2-vias/VIAS_DESIGN.md, section 6, and
+   docs/m6-passes/PASSES_DESIGN.md, section 5.3. */
 #include "diag.h"
 
 static int next_row;    /* the next free row; 0 means ROW_FIRST */
 static int overflowed;  /* a line did not fit: ROW_LAST says so */
 
-static const char blank[COLUMNS + 1] =
-    "                                                            ";
+/* The frame's box characters (tools/font.py). */
+#define BOX_RULE        '\x07'
+#define BOX_TEE_LEFT    '\x08'
+#define BOX_TEE_RIGHT   '\x09'
 
 char *put_str(char *p, const char *s)
 {
@@ -31,17 +36,63 @@ char *put_dec(char *p, uint32_t v)
     return p;
 }
 
+static unsigned len(const char *s)
+{
+    unsigned n = 0;
+
+    while (s[n])
+        n++;
+    return n;
+}
+
+/* A row of COLUMNS spaces; put_at then copies s at column col, cut at the
+   edge. */
+static void blank_row(char *row)
+{
+    unsigned i;
+
+    for (i = 0; i < COLUMNS; i++)
+        row[i] = ' ';
+    row[COLUMNS] = 0;
+}
+
+static void put_at(char *row, unsigned col, const char *s)
+{
+    while (*s && col < COLUMNS)
+        row[col++] = *s++;
+}
+
+void report_begin(void)
+{
+    next_row = ROW_FIRST;
+    overflowed = 0;
+}
+
+void report_end(void)
+{
+    char row[COLUMNS + 1];
+
+    blank_row(row);
+    if (next_row == 0)
+        next_row = ROW_FIRST;
+    while (next_row <= ROW_LAST)
+        text_at(next_row++, 0, row);
+}
+
 /* The next free row, or -1 past ROW_LAST: then, once, ROW_LAST becomes
    "and more not shown" (docs/m3-ram/RAM_DESIGN.md, section 6). */
 static int take_row(void)
 {
+    char row[COLUMNS + 1];
+
     if (next_row == 0)
         next_row = ROW_FIRST;
     if (next_row > ROW_LAST) {
         if (!overflowed) {
             overflowed = 1;
-            text_at(ROW_LAST, 0, blank);
-            text_at(ROW_LAST, 2, "and more not shown");
+            blank_row(row);
+            put_at(row, 2, "and more not shown");
+            text_at(ROW_LAST, 0, row);
         }
         return -1;
     }
@@ -49,18 +100,35 @@ static int take_row(void)
 }
 
 /* name at column 0, found at COL_FOUND, the verdict ending at the last column */
+void report_row(int row, const char *name, const char *found, const char *verdict)
+{
+    char line[COLUMNS + 1];
+
+    blank_row(line);
+    put_at(line, 0, name);
+    put_at(line, COL_FOUND, found);
+    put_at(line, COLUMNS - len(verdict), verdict);
+    text_at(row, 0, line);
+}
+
 void report_line(const char *name, const char *found, const char *verdict)
 {
     int row = take_row();
-    int len = 0;
+
+    if (row >= 0)
+        report_row(row, name, found, verdict);
+}
+
+void evidence(const char *text)
+{
+    char line[COLUMNS + 1];
+    int row = take_row();
 
     if (row < 0)
         return;
-    while (verdict[len])
-        len++;
-    text_at(row, 0, name);
-    text_at(row, COL_FOUND, found);
-    text_at(row, COLUMNS - len, verdict);
+    blank_row(line);
+    put_at(line, 2, text);
+    text_at(row, 0, line);
 }
 
 /* One evidence line about a chip pin: "UE10 pin 17 (D29)" then what, which
@@ -80,17 +148,44 @@ void pin_evidence(const char *pos, uint8_t pin, const char *signal, const char *
     evidence(line);
 }
 
-void evidence(const char *text)
+/* "PASS n" at the right of the title row; it only grows, so nothing is left
+   of the last one. */
+void title_pass(uint32_t n)
 {
-    int row = take_row();
+    char s[20], *p;
 
-    if (row >= 0)
-        text_at(row, 2, text);
+    p = put_str(s, "PASS ");
+    put_dec(p, n);
+    text_at(ROW_TITLE, COLUMNS - (int)len(s), s);
+}
+
+/* The RAM zone's divider, as M1's: the box characters of tools/font.py. */
+void zone_frame(void)
+{
+    char rule[COLUMNS + 5];
+    unsigned i;
+
+    rule[0] = BOX_TEE_LEFT;
+    for (i = 1; i < COLUMNS + 3; i++)
+        rule[i] = BOX_RULE;
+    rule[COLUMNS + 3] = BOX_TEE_RIGHT;
+    rule[COLUMNS + 4] = 0;
+    text_at(ZONE_RULE, -2, rule);
+}
+
+void zone_text(const char *left, const char *right)
+{
+    char row[COLUMNS + 1];
+
+    blank_row(row);
+    put_at(row, 0, left);
+    put_at(row, COLUMNS - len(right), right);
+    text_at(ZONE_ROW, 0, row);
 }
 
 void summary(int faults)
 {
-    char line[COLUMNS + 1];
+    char line[COLUMNS + 1], row[COLUMNS + 1];
     char *p = line;
 
     if (faults == 0) {
@@ -99,6 +194,8 @@ void summary(int faults)
         p = put_dec(p, (uint32_t)faults);
         p = put_str(p, faults == 1 ? " fault." : " faults.");
     }
-    put_str(p, " Nothing more is tested in this version.");
-    text_at(ROW_SUMMARY, 0, line);
+    put_str(p, " The tests repeat until power off.");
+    blank_row(row);
+    put_at(row, 0, line);
+    text_at(ROW_SUMMARY, 0, row);
 }

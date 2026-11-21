@@ -41,6 +41,59 @@ local function tap(t)
     return keep(t)
 end
 
+-- Windows, from M6 (docs/m6-passes/PASSES_DESIGN.md, section 9.1): the faults
+-- a window's function installs act only while its condition holds. They
+-- nest: each change function is wrapped, when it is installed, with every
+-- condition open at that time. A change function's data is its last argument.
+bench.pass = 0          -- the pass the ROM runs, from its writes to pass_number
+local open_windows = {}
+
+local function windowed(f)
+    if #open_windows == 0 then
+        return f
+    end
+    local conds = {}
+    for i, c in ipairs(open_windows) do
+        conds[i] = c
+    end
+    return function(...)
+        for _, c in ipairs(conds) do
+            if not c() then
+                return (select(select("#", ...), ...))
+            end
+        end
+        return f(...)
+    end
+end
+
+-- A fault that installs its own taps cannot be put in a window.
+local function no_window(name)
+    if #open_windows > 0 then
+        error(name .. ": not inside in_pass or in_code")
+    end
+end
+
+local function window(cond, fn)
+    table.insert(open_windows, cond)
+    fn()
+    table.remove(open_windows)
+end
+
+-- The faults fn installs act in passes a to b only.
+function in_pass(a, b, fn)
+    window(function() return bench.pass >= a and bench.pass <= b end, fn)
+end
+
+-- The faults fn installs act only while the CPU runs code in [lo, hi): CURPC
+-- is the address of the instruction being run (m68kcpu.cpp:2006).
+function in_code(lo, hi, fn)
+    local cpu = manager.machine.devices[":maincpu"]
+    window(function()
+        local pc = cpu.state["CURPC"].value
+        return pc >= lo and pc < hi
+    end, fn)
+end
+
 -- The video RAM faults share one tap, which applies them in the order called.
 -- Each change is function(address, data) -> data.
 local vram_changes = nil
@@ -59,7 +112,7 @@ local function vram_change(f)
                 end
             end))
     end
-    table.insert(vram_changes, f)
+    table.insert(vram_changes, windowed(f))
 end
 
 -- The VIAs, from M2 (docs/m2-vias/VIAS_DESIGN.md, section 9): 8K each, at the
@@ -109,7 +162,7 @@ local function via_change(v, f)
                 end
             end))
     end
-    table.insert(via_changes[v], f)
+    table.insert(via_changes[v], windowed(f))
 end
 
 -- A VIA data bit forced to x.
@@ -204,6 +257,7 @@ end
 -- 2026-11-21).
 bench.adb_cmd = 0
 function adb_absent(addr)
+    no_window("adb_absent")
     local sr = VIA[1] + 10 * 0x200
     tap(space():install_write_tap(sr, sr + 0x1FF, "bench_adb_cmd",
         function(offset, data, mask)
@@ -220,6 +274,7 @@ end
 -- A write of from to register reg becomes a write of to. A tap cannot drop a
 -- write, only change it (luaengine_mem.cpp:287-291).
 function via_write(v, reg, from, to)
+    no_window("via_write")
     local start = VIA[v] + reg * 0x200
     tap(space():install_write_tap(start, start + 0x1FF, "bench_via_w" .. v,
         function(offset, data, mask)
@@ -257,7 +312,7 @@ local function chip_change(name, lo, size, f)
                 end
             end))
     end
-    table.insert(chip_changes[name], f)
+    table.insert(chip_changes[name], windowed(f))
 end
 
 -- The byte address a byte access used, from the long and its mask.
@@ -298,6 +353,7 @@ end
 
 -- A write of from to one port becomes a write of to.
 function scc_write(port, from, to)
+    no_window("scc_write")
     local addr = SCC + port
     local long = addr & ~3
     local shift = 24 - 8 * (addr & 3)
@@ -426,6 +482,7 @@ end
 -- failure. From the prototype of 2026-11-21 (docs/m5-rest/REST_DESIGN.md,
 -- section 9).
 function swim_alias(line)
+    no_window("swim_alias")
     local bit = 1 << line
     local s = { q6 = false, q7 = false, mode = 0, on = false }
     local function access(n, data)
@@ -513,7 +570,7 @@ local function ram_change(lo, hi, f)
                 end
             end))
     end
-    table.insert(r.changes, f)
+    table.insert(r.changes, windowed(f))
 end
 
 -- A data bit forced to x.
@@ -554,8 +611,19 @@ function ram_alias(lo, hi, line)
     end)
 end
 
+-- The long at addr reads with the bits of x flipped: a bad cell, from M6.
+function ram_cell(addr, x)
+    if addr % 4 ~= 0 then
+        error("ram_cell: address not a multiple of 4")
+    end
+    ram_change(addr, addr + 3, function(a, d)
+        return d ~ x
+    end)
+end
+
 -- The long at addr reads x.
 function rom_long(addr, x)
+    no_window("rom_long")
     if addr % 4 ~= 0 then
         error("rom_long: address not a multiple of 4")
     end
@@ -567,6 +635,7 @@ end
 
 -- One bit of the image flipped on read, at offset off of the ROM.
 function rom_flip(off, bit)
+    no_window("rom_flip")
     local addr = ROM + (off & ~3)
     local flip = 1 << (8 * (3 - (off & 3)) + bit)
     tap(space():install_read_tap(addr, addr + 3, "bench_rom",
@@ -631,8 +700,35 @@ function vram_cell(addr, x)
     end)
 end
 
--- args: out (absolute path of the PNG), seconds (emulated), faults (function).
+-- args: out (absolute path of the PNG), seconds (emulated: the picture when
+-- the last pass never ends), passes (the picture at the end of that pass),
+-- pass_addr and limit_addr (pass_number and pass_limit in the image), main_lo
+-- and main_hi (c_main's code), faults (function). The ROM reads pass_limit
+-- after each summary and stops when it equals its pass (docs/m6-passes/
+-- PASSES_DESIGN.md, section 5.6). Both taps act only on c_main's accesses:
+-- the video RAM test of step 3 writes and reads those addresses too.
 function bench.start(args)
+    local cpu = manager.machine.devices[":maincpu"]
+    local function in_main()
+        local pc = cpu.state["CURPC"].value
+        return pc >= args.main_lo and pc < args.main_hi
+    end
+    keep(space():install_write_tap(args.pass_addr, args.pass_addr + 3, "bench_pass",
+        function(offset, data, mask)
+            if in_main() then
+                bench.pass = data
+            end
+        end))
+    keep(space():install_read_tap(args.limit_addr, args.limit_addr + 3, "bench_limit",
+        function(offset, data, mask)
+            if not in_main() then
+                return
+            end
+            if bench.pass == args.passes and not bench.stop_at then
+                bench.stop_at = manager.machine.time:as_double()
+            end
+            return args.passes
+        end))
     if args.faults then
         args.faults()
     end
@@ -646,7 +742,11 @@ function bench.start(args)
     end))
     local done = false
     bench.frames = keep(emu.add_machine_frame_notifier(function()
-        if done or manager.machine.time:as_double() < args.seconds then
+        local now = manager.machine.time:as_double()
+        if done then
+            return
+        end
+        if not (bench.stop_at and now >= bench.stop_at + 0.05) and now < args.seconds then
             return
         end
         done = true

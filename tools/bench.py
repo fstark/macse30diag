@@ -10,6 +10,7 @@ each of these, before a line "---" and the 42 rows of the expected screen:
   rtc: YYYYMMDDhhmmss  the clock chip's time (DEFAULT_RTC when absent), in UTC
   mame: OPTIONS        more MAME options, as shell words (mame: -fdc:1 "")
   vrom: real           Fred's video ROM (build/roms-real); skipped without it
+  passes: N            the picture at the end of pass N (1 when absent)
 
 {STORED} is replaced by the CRC stored in the image, {CRC_RD} by the CRC of
 the image with the case's rom_flip and rom_long applied; {VCRC} by the stand-in
@@ -18,7 +19,7 @@ vrom_flip applied (tools/vrom.py). In a fault line, {SYM name} is the address
 of symbol name, from the ELF file.
 Each case writes build/cases/NAME/{case.lua,screen.png,screen.txt}.
 See docs/m1-hello/HELLO_DESIGN.md, section 9, and docs/m5-rest/REST_DESIGN.md,
-section 9.
+section 9, and docs/m6-passes/PASSES_DESIGN.md, section 9.1.
 """
 
 import concurrent.futures
@@ -37,8 +38,11 @@ import crc  # noqa: E402
 import screen  # noqa: E402
 import vrom  # noqa: E402
 
-# Emulated seconds before the snapshot: twice the time to the summary.
+# Emulated seconds before the picture when the case's last pass never ends (a
+# video RAM fault, a crash): three times the time to the first summary. Each
+# pass after the first adds a slice of the cell test, about 25 s.
 SECONDS = 6
+PASS_SECONDS = 60
 
 MAME = os.environ.get("MAME", "mame")
 DEFAULT_RAM = "8M"      # MAME's -ramsize when a case has no ram: line
@@ -61,7 +65,7 @@ def parse(path):
         sys.exit(f"{path}: no '---' line")
     sep = lines.index("---")
     faults = []
-    opts = {"ram": DEFAULT_RAM, "rtc": DEFAULT_RTC, "mame": "", "vrom": ""}
+    opts = {"ram": DEFAULT_RAM, "rtc": DEFAULT_RTC, "mame": "", "vrom": "", "passes": "1"}
     for line in lines[:sep]:
         key = line.split(":", 1)[0]
         if key == "fault":
@@ -72,6 +76,8 @@ def parse(path):
             sys.exit(f"{path}: not a case line: {line!r}")
     if opts["vrom"] not in ("", "real"):
         sys.exit(f"{path}: vrom: real is the only value")
+    if not opts["passes"].isdigit() or int(opts["passes"]) < 1:
+        sys.exit(f"{path}: passes: a number from 1")
     rows = lines[sep + 1:]
     while rows and rows[-1] == "":
         rows.pop()
@@ -81,13 +87,17 @@ def parse(path):
 
 
 def symbols():
-    """name -> address, from the ELF file."""
-    out = subprocess.run([NM, ELF], capture_output=True, text=True, check=True).stdout
+    """name -> address, from the ELF file; "name:end" -> its end, for the
+    symbols with a size."""
+    out = subprocess.run([NM, "-S", ELF], capture_output=True, text=True, check=True).stdout
     table = {}
     for line in out.splitlines():
         parts = line.split()
         if len(parts) == 3:
             table[parts[2]] = int(parts[0], 16)
+        elif len(parts) == 4:
+            table[parts[3]] = int(parts[0], 16)
+            table[parts[3] + ":end"] = int(parts[0], 16) + int(parts[1], 16)
     return table
 
 
@@ -146,15 +156,21 @@ def run(name, image, table):
         if os.path.exists(stale):
             os.remove(stale)
     body = "\n".join("    " + f for f in faults)
+    passes = int(opts["passes"])
+    seconds = SECONDS + PASS_SECONDS * (passes - 1)
     with open(os.path.join(d, "case.lua"), "w") as f:
         f.write(f"dofile({BENCH_LUA!r})\n"
-                f"bench.start{{ out = {png!r}, seconds = {SECONDS},\n"
+                f"bench.start{{ out = {png!r}, seconds = {seconds}, passes = {passes},\n"
+                f"             pass_addr = 0x{table['pass_number']:08X},"
+                f" limit_addr = 0x{table['pass_limit']:08X},\n"
+                f"             main_lo = 0x{table['c_main']:08X},"
+                f" main_hi = 0x{table['c_main:end']:08X},\n"
                 f"             faults = function()\n{body}\n             end }}\n")
 
     cmd = [MAME, "macse30", "-rompath", rompath,
            "-video", "none", "-sound", "none", "-nothrottle", "-skip_gameinfo",
            "-noreadconfig", "-nonvram_save", "-snapview", "native", "-nosnapbilinear",
-           "-str", "60", "-ramsize", opts["ram"], "-rtc", opts["rtc"],
+           "-str", str(seconds + 10), "-ramsize", opts["ram"], "-rtc", opts["rtc"],
            "-cfg_directory", d, "-nvram_directory", d, "-snapshot_directory", d,
            "-autoboot_script", os.path.join(d, "case.lua")] + shlex.split(opts["mame"])
     env = dict(os.environ, TZ="UTC")     # -rtc is read as local time (machine.cpp:177-235)

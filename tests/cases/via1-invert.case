@@ -1,7 +1,7 @@
 fault: via_invert(1, 0)
 ---
 ╔══════════════════════════════════════════════════════════════╗
-║ SE/30 DIAG 0.5                                               ║
+║ SE/30 DIAG 0.6                                        PASS 1 ║
 ╟──────────────────────────────────────────────────────────────╢
 ║ CPU and ROM       code is running                          ✓ ║
 ║ ROM checksum      {STORED}                                 ✓ ║
@@ -37,8 +37,8 @@ fault: via_invert(1, 0)
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║
-║                                                              ║
-║                                                              ║
 ╟──────────────────────────────────────────────────────────────╢
-║ 1 fault. Nothing more is tested in this version.             ║
+║ RAM cells: start after the first pass                        ║
+╟──────────────────────────────────────────────────────────────╢
+║ 1 fault. The tests repeat until power off.                   ║
 ╚══════════════════════════════════════════════════════════════╝

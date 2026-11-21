@@ -18,5 +18,6 @@ unscii-8 is not one of those files. `src/unscii.txt` of the same commit: "Everyt
 - U+0020 to U+007E: printable ASCII, 95 glyphs.
 - The frame, 9 glyphs: `═` U+2550, `║` U+2551, `╔` U+2554, `╗` U+2557, `╚` U+255A, `╝` U+255D, `─` U+2500, `╟` U+255F, `╢` U+2562.
 - The verdicts, 3 glyphs: `✓` U+2713 (passed), `×` U+00D7 (failed), `–` U+2013 (not tested).
+- The RAM zone's bar, 2 glyphs: `█` U+2588 (done), `░` U+2591 (to do).
 
-Each line is `CODEPOINT:16 hex digits`: eight bytes, the top row first, bit 7 the leftmost pixel. `tools/font.py` gives the frame's characters the codes 1 to 9, and the verdicts 0x0E to 0x10.
+Each line is `CODEPOINT:16 hex digits`: eight bytes, the top row first, bit 7 the leftmost pixel. `tools/font.py` gives the frame's characters the codes 1 to 9, the verdicts 0x0E to 0x10, and the bar 0x11 and 0x12.
