@@ -40,6 +40,18 @@ _Avoid_: address line, when the chip's pin is meant
 A RAM module of the SE/30. On the Mac's screen the word always has this meaning.
 _Avoid_: RAM stick, module
 
+**Bank**:
+Four SIMMs that the CPU sees as one 32-bit wide block of main RAM. Bank A (sockets SIMM3 and SIMM4) starts at address 0; bank B (SIMM1 and SIMM2) follows it, or is empty.
+_Avoid_: row, group
+
+**Socket**:
+One SIMM's place on the board, named as on the schematic: SIMM3A, SIMM3B and so on. The board prints one label (SIMM3) for each pair.
+_Avoid_: slot
+
+**Overlay**:
+The state after reset in which the ROM also answers at address 0 and main RAM cannot be reached. Step 5 switches it off.
+_Avoid_: ROM mirror, boot map
+
 **ROM SIMM**:
 The programmable module that carries this ROM in place of the stock ROM.
 _Avoid_: SIMM alone, the chip
