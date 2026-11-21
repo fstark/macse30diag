@@ -1,6 +1,6 @@
 # Code conventions
 
-Set in M1 ([HELLO_DESIGN.md](m1-hello/HELLO_DESIGN.md), section 4). M2 adds those of the C.
+Set in M1 ([HELLO_DESIGN.md](m1-hello/HELLO_DESIGN.md), section 4); M2 added the C ([VIAS_DESIGN.md](m2-vias/VIAS_DESIGN.md), section 4).
 
 ## Assembly
 
@@ -25,7 +25,7 @@ There is no stack before M2: a call puts its return address in a register.
 
 | Level | Called with | Returns with | Who |
 |---|---|---|---|
-| 0 | `bra` | never: ends in `bra halt` | `report`, the tail of the main sequence |
+| 0 | `bra` | never: ends in `bra halt`, or `bra c_entry` when video RAM passed | `report`, the tail of the main sequence |
 | 1 | `CALL1 label` | `RET1` = `jmp (%a6)` | routines called from `start` or `report` |
 | 2 | `CALL2 label` | `RET2` = `jmp (%a5)` | leaves called from level-1 routines |
 
@@ -58,7 +58,20 @@ There is no stack before M2: a call puts its return address in a register.
 - **Drawing never reads video RAM**: an injected read fault cannot spoil the picture.
 - The strings are ASCII. Codes 1 to 9 are the frame's box characters `═ ║ ╔ ╗ ╚ ╝ ─ ╟ ╢`, listed once in `tools/font.py`, which `tools/screen.py` also reads.
 
+## C (from M2)
+
+- **Where**: everything after video RAM. `c_entry` (`src/crt.S`) puts the stack at the top of page 1 (`STACK_TOP`), points VBR at the image, clears `.bss` (page 1, from `$FE00 0000`) and calls `c_main(rom_fault)`.
+- **Build**: C11, `-m68030 -Os -ffreestanding -fno-builtin -fno-common -Wall -Wextra -Werror`, linked with `libgcc.a`. C objects are `build/NAME_c.o`. `lib.c` gives `memset` and `memcpy`.
+- **No `.data`**: tables are `const`, variables start at 0. The link fails otherwise.
+- **`volatile`** on every chip register; byte accesses only to an 8-bit chip (a word or long write writes the register 2 or 4 times).
+- **`diag.h`** is the one header: the assembly calls, the text, the register walk, the chips.
+- **Calls into assembly** follow GCC's m68k ABI: arguments on the stack, the result in `%d0`; `%d0 %d1 %a0 %a1` may be destroyed, the rest is kept. Assembly that calls an M1 text routine saves `%d2 %a2 %a5 %a6` (`text_at`).
+- **Text**: C draws through `text_at`; `report_line` and `evidence` take the next free row from 6 on; `summary` writes row 40.
+- **A chip** is a `struct chip` (`walk.c` reads it), plus an `extra` function for what only it needs. The table is `aligned(4)`.
+- **Waits** are counted in reads of a chip register or in `busy_loop` turns, never unbounded.
+
 ## Host scripts
 
 - Python 3, standard library only. A virtual environment `venv/` at the repo root, ignored by git, if that ever does not do; the Makefile uses it when it exists.
 - MAME Lua keeps every tap and every notifier subscription in a global table: Lua's collector stops what it removes.
+- A fault's read tap on an 8-bit chip puts the byte it returns on every lane; a write tap changes only the lane `mem_mask` selects. A write tap can change a write, not drop it.
