@@ -9,7 +9,7 @@ Spec: [HELLO.md](HELLO.md)
 | 2 | Text, the bench, the clean case | Done 2026-11-21 |
 | 3 | ROM checksum | Done 2026-11-21 |
 | 4 | Video RAM data and address lines | Done 2026-11-21 |
-| 5 | Video RAM cells | |
+| 5 | Video RAM cells | Done 2026-11-21 |
 | 6 | Docs, for the real SE/30, and the picture | |
 
 Build gate: `make`
@@ -56,6 +56,12 @@ Test gate:  `make test`
 - **Time**: the first video RAM write is at 0.586 s and the last at 0.611 s of emulated time (clean case, measured with a throwaway write tap). `SECONDS` is 2: twice 0.611 rounded up, which is also the minimum. `make test` takes 7 s of wall time for the ten cases.
 - `report.S` uses macros for the lines drawn many times (`DATA_BITS`, `MORE`, `TEXT`, `COLUMN`, `VRAM_FAULT`): `report` is level 0 and cannot call a level-1 routine of its own.
 - `vram_cells` stays out of `vram.S` until phase 5.
+
+**Phase 5** (2026-11-21):
+
+- All 13 cases passed at their first execution, in 9 s of wall time for `make test`. The picture of `vram-cells` was looked at.
+- **A path no case covers**: a cell that fails on its second pattern. A one-off case, with a tap clearing bit 4 of `FE00 1230`, drew `bad cell FE00 1230: wrote FFFFFFFF, read FFFFFFEF`, as it should. It was not kept: the bad cell line is already a case.
+- **Time**: the last video RAM write is now at 0.885 s of emulated time. `SECONDS` stays 2.
 
 ---
 

@@ -76,6 +76,25 @@ draw_hex:
         dbra    %d2,1b
         RET1
 
+| draw_addr, level 1: %d1 as XXXX XXXX.
+        .globl  draw_addr
+draw_addr:
+        moveq   #7,%d2
+1:      rol.l   #4,%d1
+        moveq   #0x0F,%d0
+        and.b   %d1,%d0
+        add.b   #0x30,%d0
+        cmp.b   #0x3A,%d0
+        blo     2f
+        addq.b  #7,%d0                  | A to F
+2:      CALL2   draw_char
+        cmp.w   #4,%d2
+        bne     3f
+        moveq   #0x20,%d0               | the space after 4 digits
+        CALL2   draw_char
+3:      dbra    %d2,1b
+        RET1
+
 | column, level 1: CUR to column %d0 inside the frame, on its row.
         .globl  column
 column:

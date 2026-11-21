@@ -107,6 +107,28 @@
 .Lnone\@:
 .endm
 
+| One bad cell line: its record in LOOP bits 0-15, the value read in \value.
+.macro BAD_CELL value
+        CALL1   newline
+        TEXT    s_bad_cell
+        move.l  LOOP,%d1
+        and.l   #0x3FFF,%d1
+        lsl.l   #2,%d1
+        add.l   #VRAM,%d1
+        CALL1   draw_addr
+        TEXT    s_wrote
+        move.l  LOOP,%d1
+        and.l   #0xC000,%d1
+        lsr.l   #8,%d1
+        lsr.l   #4,%d1                  | t * 4
+        lea     cell_patterns,%a0
+        move.l  (%a0,%d1.w),%d1
+        CALL1   draw_hex
+        TEXT    s_read
+        move.l  \value,%d1
+        CALL1   draw_hex
+.endm
+
         .text
         .globl  report
 report:
@@ -245,8 +267,42 @@ report:
         TEXT    s_not_tested
         bra     halt
 
-        | No bad cell yet: the cells come in phase 5.
-1:      bra     halt
+        | The bad cells: the first 3, then how many more.
+1:      move.l  VR_MISC,%d0
+        swap    %d0
+        tst.w   %d0
+        beq     halt
+        move.l  %usp,%a0
+        move.l  %a0,LOOP
+        BAD_CELL CELL1
+        move.l  VR_MISC,%d0
+        swap    %d0
+        cmp.w   #2,%d0
+        blo     halt
+        move.l  %usp,%a0
+        move.l  %a0,LOOP
+        swap    LOOP
+        BAD_CELL CELL2
+        move.l  VR_MISC,%d0
+        swap    %d0
+        cmp.w   #3,%d0
+        blo     halt
+        movec   %msp,LOOP
+        BAD_CELL CELL3
+        move.l  VR_MISC,%d1
+        swap    %d1
+        and.l   #0xFFFF,%d1
+        cmp.l   #3,%d1
+        bls     halt
+        CALL1   newline
+        TEXT    s_and
+        move.l  VR_MISC,%d1
+        swap    %d1
+        and.l   #0xFFFF,%d1
+        subq.l  #3,%d1
+        CALL1   draw_dec
+        TEXT    s_more_cells
+        bra     halt
 
         .section .rodata
 s_title:        .asciz  "SE/30 DIAG 0.1"
@@ -272,6 +328,10 @@ s_addr_line:    .asciz  "  address line "
 s_no_effect:    .asciz  " has no effect"
 s_more_lines:   .asciz  " more address lines fail"
 s_not_tested:   .asciz  "  cells not tested: a data or address line failed"
+s_bad_cell:     .asciz  "  bad cell "
+s_wrote:        .asciz  ": wrote "
+s_read:         .asciz  ", read "
+s_more_cells:   .asciz  " more bad cells"
 s_no_fault:     .asciz  "No fault."
 s_1_fault:      .asciz  "1 fault."
 s_2_faults:     .asciz  "2 faults."

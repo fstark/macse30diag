@@ -19,6 +19,12 @@
 start:  move.w  #0x2700,%sr             | interrupts off (already so after reset)
         CALL1   crc32                   | step 2: CRC_READ
         CALL1   vram_lines              | step 3: VR_ZERO, VR_ONE, VR_ADDR, VR_MISC
+        move.l  VR_ZERO,%d0             | the cells only when every line passed
+        or.l    VR_ONE,%d0
+        or.l    VR_ADDR,%d0
+        bne     1f
+        CALL1   vram_cells              | the count, CELL1..3, CELLS12, CELLS3
+1:
         bra     report                  | level 0: ends in halt
 
 halt:   stop    #0x2700

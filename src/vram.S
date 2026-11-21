@@ -1,5 +1,5 @@
-| vram.S: step 3, video RAM: the data lines and the address lines.
-| See docs/m1-hello/HELLO_DESIGN.md, sections 5.3 and 5.4.
+| vram.S: step 3, video RAM: the data lines, the address lines, every cell.
+| See docs/m1-hello/HELLO_DESIGN.md, sections 5.3 to 5.5.
 |
 | B is VRAM. After each write that a read will check, the opposite value goes
 | to B+4, so an open line cannot read back the value just written.
@@ -221,3 +221,80 @@ vram_lines:
         cmp.b   #16,%d0
         bne     6b
 9:      RET1
+
+| vram_cells, level 1: every long, 4 patterns, the opposite at its neighbour.
+| Sets the count in VR_MISC bits 16-31, and the first 3 bad cells in
+| CELL1..3, CELLS12 (USP) and CELLS3 (MSP): a record is the long index in
+| bits 0-13 and the pattern index in bits 14-15.
+| %d0 t, %d1 P, %d2 read, %a0 the cell, %a2 its neighbour.
+        .globl  vram_cells
+vram_cells:
+        suba.l  %a0,%a0
+        move.l  %a0,%usp
+        moveq   #0,%d0
+        movec   %d0,%msp
+        lea     VRAM,%a0
+1:      moveq   #0,%d0
+2:      move.l  %d0,%d1
+        lsl.w   #2,%d1
+        lea     cell_patterns,%a2
+        move.l  (%a2,%d1.w),%d1         | P
+        move.l  %a0,%d2
+        eor.w   #4,%d2
+        move.l  %d2,%a2                 | B + (4i ^ 4)
+        move.l  %d1,(%a0)
+        not.l   %d1
+        move.l  %d1,(%a2)
+        not.l   %d1
+        move.l  (%a0),%d2
+        cmp.l   %d1,%d2
+        bne     5f
+        addq.b  #1,%d0
+        cmp.b   #4,%d0
+        bne     2b
+3:      addq.l  #4,%a0
+        cmpa.l  #VRAM+VRAM_SIZE,%a0
+        bne     1b
+        RET1
+
+        | A bad cell: count it, and record it if it is one of the first 3.
+5:      add.l   #0x10000,VR_MISC
+        move.l  %a0,%d1
+        sub.l   #VRAM,%d1
+        lsr.l   #2,%d1                  | i
+        ror.w   #2,%d0                  | t in bits 14-15
+        or.w    %d0,%d1                 | the record, bits 0-15
+        move.l  VR_MISC,%d0
+        swap    %d0                     | the count
+        cmp.w   #1,%d0
+        bne     6f
+        move.l  %d2,CELL1
+        move.l  %usp,%a2
+        move.l  %a2,%d0
+        move.w  %d1,%d0
+        move.l  %d0,%a2
+        move.l  %a2,%usp
+        bra     3b
+6:      cmp.w   #2,%d0
+        bne     7f
+        move.l  %d2,CELL2
+        move.l  %usp,%a2
+        move.l  %a2,%d0
+        swap    %d0
+        move.w  %d1,%d0
+        swap    %d0
+        move.l  %d0,%a2
+        move.l  %a2,%usp
+        bra     3b
+7:      cmp.w   #3,%d0
+        bne     3b
+        move.l  %d2,CELL3
+        and.l   #0xFFFF,%d1
+        movec   %d1,%msp
+        bra     3b
+
+        .section .rodata
+        .balign 4
+        .globl  cell_patterns
+cell_patterns:
+        .long   0x00000000, 0xFFFFFFFF, 0x55555555, 0xAAAAAAAA
