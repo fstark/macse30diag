@@ -9,6 +9,7 @@ static struct swim_result sw;
 static struct rtc_result rt;
 static struct adb_result ad;
 static struct fpu_result fp;
+static struct vrom_result vr;
 
 void c_main(int rom_fault)
 {
@@ -40,6 +41,8 @@ void c_main(int rom_fault)
     adb_test(&r1, &ad);
     faults += adb_report(&ad);
     faults += fpu_report(fpu_test(&fp) == 0, &fp);
+    vrom_test(&vr);
+    faults += vrom_report(&vr);
     summary(faults);
     stop();
 }

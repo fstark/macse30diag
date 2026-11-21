@@ -19,7 +19,7 @@ fault: via_force(1, 0, 3, 0)
 ║   interrupt to VIA1 PB3 stays on                             ║
 ║   not tested: keyboard, mouse                                ║
 ║ FPU UI5           registers, arithmetic                    ✓ ║
-║                                                              ║
+║ Video ROM UK6     checksum {VCRC}                        ✓ ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

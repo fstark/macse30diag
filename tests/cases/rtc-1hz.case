@@ -18,7 +18,7 @@ fault: via_hide(1, 13, 0x01)
 ║   1 Hz never reaches VIA1: UK4 pin 1 to UK12 pin 43 (CA2)    ║
 ║ ADB UL11          controller, keyboard, mouse              ✓ ║
 ║ FPU UI5           registers, arithmetic                    ✓ ║
-║                                                              ║
+║ Video ROM UK6     checksum {VCRC}                        ✓ ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

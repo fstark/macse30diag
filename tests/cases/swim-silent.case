@@ -17,7 +17,7 @@ fault: swim_silent(0xFF)
 ║ Clock chip UK4    1 Hz, seconds, 2026-11-21 14:05          ✓ ║
 ║ ADB UL11          controller, keyboard, mouse              ✓ ║
 ║ FPU UI5           registers, arithmetic                    ✓ ║
-║                                                              ║
+║ Video ROM UK6     checksum {VCRC}                        ✓ ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

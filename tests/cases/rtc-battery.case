@@ -18,7 +18,7 @@ rtc: 20400206062816
 ║   date lost: battery BT1 may be flat                         ║
 ║ ADB UL11          controller, keyboard, mouse              ✓ ║
 ║ FPU UI5           registers, arithmetic                    ✓ ║
-║                                                              ║
+║ Video ROM UK6     checksum {VCRC}                        ✓ ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

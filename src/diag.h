@@ -187,6 +187,16 @@ struct fpu_result {
 int  fpu_test(struct fpu_result *r);                   /* 0, or -1: the FPU does not answer */
 int  fpu_report(int answered, const struct fpu_result *r);   /* draws; 1 if a fault */
 
+/* vrom.c: the video ROM (UK6). REST_DESIGN.md, 5.7. */
+struct vrom_result {
+    uint8_t  flags;              /* NO_ANSWER, LINES_FAIL, DATA_FAIL; vrom.c: no block, checksum */
+    uint8_t  zero, one;          /* data bits that always read 0 / 1 */
+    uint16_t lines_bad;          /* bit k: A<k> has no effect */
+    uint32_t crc, stored;        /* computed (0: not), and the block's */
+};
+void vrom_test(struct vrom_result *r);
+int  vrom_report(const struct vrom_result *r);         /* draws; 1 if a fault */
+
 /* lib.c: GCC may call these even in a freestanding build. */
 void *memset(void *d, int c, unsigned long n);
 void *memcpy(void *d, const void *s, unsigned long n);

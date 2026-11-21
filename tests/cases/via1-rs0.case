@@ -22,7 +22,7 @@ fault: via_alias(1, 0)
 ║ Clock chip UK4    not tested: needs VIA1                   – ║
 ║ ADB UL11          not tested: needs VIA1                   – ║
 ║ FPU UI5           registers, arithmetic                    ✓ ║
-║                                                              ║
+║ Video ROM UK6     checksum {VCRC}                        ✓ ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

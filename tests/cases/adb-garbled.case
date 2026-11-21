@@ -19,7 +19,7 @@ fault: via_xor(1, 10, 0x01)
 ║   keyboard's reply garbled: UL11 to VIA1 CB2                 ║
 ║   mouse's reply garbled: UL11 to VIA1 CB2                    ║
 ║ FPU UI5           registers, arithmetic                    ✓ ║
-║                                                              ║
+║ Video ROM UK6     checksum {VCRC}                        ✓ ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

@@ -11,7 +11,7 @@ Spec: [REST.md](REST.md)
 | 4 | The clock chip | Done 2026-11-21 |
 | 5 | ADB | Done 2026-11-21 |
 | 6 | The FPU | Done 2026-11-21 |
-| 7 | The video ROM | |
+| 7 | The video ROM | Done 2026-11-21 |
 | 8 | Docs, for the real SE/30, and the picture | |
 
 Build gate: `make`
@@ -58,6 +58,12 @@ Test gate:  `make test`
 - **The opposite value goes through FPSR, not FP7**: the first run failed the FPU line in a few cases, with pins reading wrong. An FMOVE to an FP register is an arithmetic instruction, and every one loads FPIAR with its own address (`m68kfpu.cpp:1488`; the real 68882 does the same: it is what FPIAR is for). A move to FPSR, a control register, puts the 32 bits on the bus and leaves FPIAR alone; FPSR is cleared before the computation. The design is updated.
 - `fpu.o` alone is assembled with `-Wa,-m68882` (a target-specific `ASFLAGS`).
 - 69 cases pass; MAME's FPU passes in every one.
+
+**Phase 7** (2026-11-21):
+
+- The six video ROM cases passed at their first execution once the expected rows were padded right: `{VCRC}` and `{VCRC_RD}` are not 8 characters wide as `{STORED}` is, so the case script pads them as their 8 hex digits.
+- `vrom-real` runs Fred's video ROM: `checksum 4F71FF1A ✓`.
+- 74 cases pass.
 
 ---
 

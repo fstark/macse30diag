@@ -453,6 +453,39 @@ function swim_alias(line)
         end))
 end
 
+-- The video ROM, from M5: 8K at 0xFEFFE000, a byte per address (macii.cpp:916).
+local VROM, VROM_SIZE = 0xFEFFE000, 0x2000
+
+function vrom_stuck(bit, x)
+    local m = 1 << bit
+    chip_change("vrom", VROM, VROM_SIZE, function(a, mask, b)
+        if x ~= 0 then return b | m else return b & ~m end
+    end)
+end
+
+function vrom_silent(x)
+    chip_change("vrom", VROM, VROM_SIZE, function(a, mask, b) return x end)
+end
+
+-- Address line `line` with no effect: a byte with that bit set reads the one
+-- without (a ROM: a re-read has no side effect).
+function vrom_alias(line)
+    local bit = 1 << line
+    chip_change("vrom", VROM, VROM_SIZE, function(a, mask, b)
+        local addr = byte_addr(a, mask)
+        if (addr - VROM) & bit == 0 then return b end
+        return guarded_read(addr - bit)
+    end)
+end
+
+-- One bit of the byte at off flipped: a bad cell (tools/bench.py applies it
+-- to {VCRC_RD}).
+function vrom_flip(off, bit)
+    chip_change("vrom", VROM, VROM_SIZE, function(a, mask, b)
+        if byte_addr(a, mask) == VROM + off then return b ~ (1 << bit) else return b end
+    end)
+end
+
 -- Main RAM, from M3 (docs/m3-ram/RAM_DESIGN.md, section 9): the faults of
 -- one range share a tap, applied in the order called. lo and hi bound the
 -- addresses, bits are the CPU's (D0-D31 of the long), a lane is a byte of the

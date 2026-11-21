@@ -18,7 +18,7 @@ fault: via_force(1, 0, 0, 1)
 ║   seconds do not advance: UK4 pins 5-7 to VIA1 UK12          ║
 ║ ADB UL11          controller, keyboard, mouse              ✓ ║
 ║ FPU UI5           registers, arithmetic                    ✓ ║
-║                                                              ║
+║ Video ROM UK6     checksum {VCRC}                        ✓ ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║
