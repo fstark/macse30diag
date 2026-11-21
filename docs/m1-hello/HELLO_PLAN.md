@@ -7,7 +7,7 @@ Spec: [HELLO.md](HELLO.md)
 |-------|-------------|--------|
 | 1 | Build, ROM set, MAME headless | Done 2026-11-21 |
 | 2 | Text, the bench, the clean case | Done 2026-11-21 |
-| 3 | ROM checksum | |
+| 3 | ROM checksum | Done 2026-11-21 |
 | 4 | Video RAM data and address lines | |
 | 5 | Video RAM cells | |
 | 6 | Docs, for the real SE/30, and the picture | |
@@ -43,6 +43,12 @@ Test gate:  `make test`
 - `report.S` positions `CUR` on a row with a macro `AT row, col`.
 - `screen.py` was checked first on pictures drawn from the expected screen with PNG filters 0, 1 and 2, then on MAME's own picture. The clean case passed at its first execution, in 5 s for `make test`, and the picture was looked at.
 - `.gitignore` also ignores `__pycache__/`.
+- `draw_hex` came with the other text routines in phase 2, not in phase 3.
+
+**Phase 3** (2026-11-21):
+
+- `crc32` takes 0.586 s of emulated time. It was measured as the time of the first write to video RAM, which `clear` makes right after it, by a throwaway write tap. The design's estimate was about 0.5 s.
+- Both cases passed at their first execution.
 
 ---
 

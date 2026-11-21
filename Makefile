@@ -19,8 +19,8 @@ B       := build
 IMAGE   := $(B)/macse30diag.rom
 ROMDIR  := $(B)/roms/macse30
 
-SRCS    := src/start.S src/text.S src/report.S
-GEN     := $(B)/font.S
+SRCS    := src/start.S src/crc.S src/text.S src/report.S
+GEN     := $(B)/font.S $(B)/crc_table.S
 OBJS    := $(SRCS:src/%.S=$(B)/%.o) $(GEN:$(B)/%.S=$(B)/%.o)
 INCS    := $(wildcard src/*.inc)
 
@@ -41,6 +41,9 @@ $(B)/%.o: $(B)/%.S | $(B)
 
 $(B)/font.S: tools/font.py font/unscii-8.hex | $(B)
 	$(PYTHON) tools/font.py $@
+
+$(B)/crc_table.S: tools/crc.py | $(B)
+	$(PYTHON) tools/crc.py table $@
 
 $(B)/macse30diag.elf: $(OBJS) src/rom.ld
 	$(LD) -T src/rom.ld -o $@ $(OBJS)

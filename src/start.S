@@ -17,6 +17,7 @@
         .globl  start
         .globl  halt
 start:  move.w  #0x2700,%sr             | interrupts off (already so after reset)
+        CALL1   crc32                   | step 2: CRC_READ
         bra     report                  | level 0: ends in halt
 
 halt:   stop    #0x2700

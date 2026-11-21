@@ -27,7 +27,10 @@ report:
         | The summary, row 40.
         AT      40, 0
         lea     s_no_fault,%a0
-        CALL1   draw_text
+        cmp.l   CRC_STORED,CRC_READ
+        beq     1f
+        lea     s_1_fault,%a0
+1:      CALL1   draw_text
         lea     s_no_more,%a0
         CALL1   draw_text
 
@@ -44,13 +47,39 @@ report:
         lea     s_ok,%a0
         CALL1   draw_text
 
+        | Step 2, row 4: the CRC read, and the one stored when they differ.
+        AT      4, 0
+        lea     s_rom,%a0
+        CALL1   draw_text
+        moveq   #COL_FOUND,%d0
+        CALL1   column
+        move.l  CRC_READ,%d1
+        CALL1   draw_hex
+        cmp.l   CRC_STORED,CRC_READ
+        bne     1f
+        moveq   #COL_OK,%d0
+        CALL1   column
+        lea     s_ok,%a0
+        CALL1   draw_text
+        bra     halt
+1:      lea     s_expected,%a0
+        CALL1   draw_text
+        move.l  CRC_STORED,%d1
+        CALL1   draw_hex
+        moveq   #COL_FAIL,%d0
+        CALL1   column
+        lea     s_fail,%a0
+        CALL1   draw_text
         bra     halt
 
         .section .rodata
 s_title:        .asciz  "SE/30 DIAG 0.1"
 s_cpu:          .asciz  "CPU and ROM"
 s_running:      .asciz  "code is running"
+s_rom:          .asciz  "ROM checksum"
+s_expected:     .asciz  ", expected "
 s_ok:           .asciz  "OK"
 s_fail:         .asciz  "FAIL"
 s_no_fault:     .asciz  "No fault."
+s_1_fault:      .asciz  "1 fault."
 s_no_more:      .asciz  " Nothing more is tested in this version."
