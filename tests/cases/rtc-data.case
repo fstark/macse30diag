@@ -16,7 +16,7 @@ fault: via_force(1, 0, 0, 1)
 ║ SWIM UJ11         registers, drives on J8 and J6           ✓ ║
 ║ Clock chip UK4    1 Hz, seconds, 2040-02-06 06:28          × ║
 ║   seconds do not advance: UK4 pins 5-7 to VIA1 UK12          ║
-║                                                              ║
+║ ADB UL11          controller, keyboard, mouse              ✓ ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

@@ -168,6 +168,16 @@ struct rtc_result {
 void rtc_test(const struct result *via1, struct rtc_result *r);
 int  rtc_report(const struct rtc_result *r);           /* draws; 1 if a fault */
 
+/* adb.c: ADB (UL11). REST_DESIGN.md, 5.5. */
+struct adb_result {
+    uint8_t needs, answers;      /* VIA1 cannot be used; the controller clocked a byte */
+    uint8_t why;                 /* adb.c: PB3 stays on, a reply never ends */
+    uint8_t answered, garbled;   /* bit 0: keyboard, bit 1: mouse */
+    uint8_t reply[2][2];         /* the keyboard's and the mouse's two bytes, for M7 */
+};
+void adb_test(const struct result *via1, struct adb_result *r);
+int  adb_report(const struct adb_result *r);           /* draws; 1 if a fault */
+
 /* lib.c: GCC may call these even in a freestanding build. */
 void *memset(void *d, int c, unsigned long n);
 void *memcpy(void *d, const void *s, unsigned long n);

@@ -17,7 +17,7 @@ fault: swim_alias(2)
 ║   register line A2 (UJ11 pin 41) has no effect               ║
 ║   not tested: data lines, drives                             ║
 ║ Clock chip UK4    1 Hz, seconds, 2026-11-21 14:05          ✓ ║
-║                                                              ║
+║ ADB UL11          controller, keyboard, mouse              ✓ ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

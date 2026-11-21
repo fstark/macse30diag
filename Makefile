@@ -26,7 +26,7 @@ ROMDIR  := $(B)/roms/macse30
 REALDIR := $(B)/roms-real/macse30
 
 SRCS    := src/start.S src/crc.S src/vram.S src/text.S src/report.S src/crt.S
-CSRCS   := src/main.c src/text.c src/lib.c src/walk.c src/via.c src/ram.c src/scc.c src/scsi.c src/sound.c src/swim.c src/rtc.c
+CSRCS   := src/main.c src/text.c src/lib.c src/walk.c src/via.c src/ram.c src/scc.c src/scsi.c src/sound.c src/swim.c src/rtc.c src/adb.c
 GEN     := $(B)/font.S $(B)/crc_table.S
 OBJS    := $(SRCS:src/%.S=$(B)/%.o) $(CSRCS:src/%.c=$(B)/%_c.o) $(GEN:$(B)/%.S=$(B)/%.o)
 INCS    := $(wildcard src/*.inc)

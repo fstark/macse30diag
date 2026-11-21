@@ -198,6 +198,25 @@ function via_xor(v, reg, x)
     end)
 end
 
+-- No ADB device at addr: after a Talk to it (the command recorded by a write
+-- tap on VIA1's shift register), PB3 reads on in the even state, as the
+-- controller shows a timeout (Linux via-macii.c:494-498; the prototype of
+-- 2026-11-21).
+bench.adb_cmd = 0
+function adb_absent(addr)
+    local sr = VIA[1] + 10 * 0x200
+    tap(space():install_write_tap(sr, sr + 0x1FF, "bench_adb_cmd",
+        function(offset, data, mask)
+            bench.adb_cmd = lane_byte(data, mask)
+        end))
+    via_change(1, function(a, b)
+        if via_reg(a) == 0 and (bench.adb_cmd >> 4) == addr and ((b >> 4) & 3) == 1 then
+            return b & ~0x08
+        end
+        return b
+    end)
+end
+
 -- A write of from to register reg becomes a write of to. A tap cannot drop a
 -- write, only change it (luaengine_mem.cpp:287-291).
 function via_write(v, reg, from, to)

@@ -7,6 +7,7 @@ static struct ram_result rr;
 static struct sound_result snd;
 static struct swim_result sw;
 static struct rtc_result rt;
+static struct adb_result ad;
 
 void c_main(int rom_fault)
 {
@@ -35,6 +36,8 @@ void c_main(int rom_fault)
     faults += chip_report(&swim_chip, &sw.walk);
     rtc_test(&r1, &rt);
     faults += rtc_report(&rt);
+    adb_test(&r1, &ad);
+    faults += adb_report(&ad);
     summary(faults);
     stop();
 }

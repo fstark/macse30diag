@@ -9,7 +9,7 @@ Spec: [REST.md](REST.md)
 | 2 | The sound chip: memory, registers, interrupt, sample rate, tone | Done 2026-11-21 |
 | 3 | The SWIM and the drives | Done 2026-11-21 |
 | 4 | The clock chip | Done 2026-11-21 |
-| 5 | ADB | |
+| 5 | ADB | Done 2026-11-21 |
 | 6 | The FPU | |
 | 7 | The video ROM | |
 | 8 | Docs, for the real SE/30, and the picture | |
@@ -46,6 +46,12 @@ Test gate:  `make test`
 - **Time**: the clean report ends at about 2.05 s of emulated time; the worst case (`rtc-1hz`, the full 1.2 s wait) at about 2.7 s. `SECONDS = 6`. `make test` takes about 19 s.
 - `struct rtc_result` gains `odd` (a read neither 0 nor all ones), which tells `no answer` from `the clock does not run`.
 - 65 cases pass.
+
+**Phase 5** (2026-11-21):
+
+- The four ADB cases passed at their first execution; with the real firmware, the keyboard and the mouse answer in every other case.
+- A Talk whose command byte is not clocked out after the first (the keyboard's) counts as a reply cut short (garbled), not as `no answer`: the controller answered once already.
+- 69 cases pass.
 
 ---
 
