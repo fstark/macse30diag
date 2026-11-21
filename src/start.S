@@ -11,9 +11,13 @@
         .long   0
         .long   start
         .long   buserr
-        .irp    n, 3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31
+        .irp    n, 3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24
         .long   exc_\n
         .endr
+        .rept   6                       | 25 to 30: the autovectors of levels 1 to 6
+        .long   irq
+        .endr
+        .long   exc_31                  | level 7, the interrupt switch: it stops the ROM
         .set    n, 32
         .rept   224
         .long   exc_stubs + (n - 32) * 8
@@ -39,7 +43,7 @@ halt:   stop    #0x2700
 
 | exc_N: the vector number in %d0, then exception. Each stub is 8 bytes:
 | move.w #N,%d0 (4) and bra.w exception (4).
-        .irp    n, 3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31
+        .irp    n, 3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,31
 exc_\n: move.w  #\n,%d0
         bra.w   exception
         .endr
@@ -82,6 +86,24 @@ exception:
         move.l  %d4,%d1
         CALL1   draw_addr
         bra     halt
+
+| irq: an interrupt at levels 1 to 6 (autovectors 25 to 30). It records the
+| level and returns with the mask at 7: one interrupt per test window, and a
+| line that stays asserted cannot hold the CPU. After the save of %d0 and %d1
+| (8 bytes), the frame's SR is at 8(SP) and its vector word at 14(SP)
+| (m68kcpu.h:1218-1228). docs/m2-vias/VIAS_DESIGN.md, section 5.1.
+irq:    movem.l %d0/%d1,-(%sp)
+        move.w  14(%sp),%d0
+        and.w   #0x0FFF,%d0
+        lsr.w   #2,%d0                  | the vector
+        sub.w   #24,%d0                 | the level
+        moveq   #0,%d1
+        bset    %d0,%d1
+        or.b    %d1,irq_levels
+        addq.l  #1,irq_count
+        or.w    #0x0700,8(%sp)
+        movem.l (%sp)+,%d0/%d1
+        rte
 
 | buserr: a bus error. During a probe (crt.S), with SP in the stack, it is
 | expected: the probe returns -1. Otherwise it is an exception.

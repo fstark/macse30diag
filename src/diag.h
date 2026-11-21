@@ -58,6 +58,7 @@ struct result {
 };
 
 enum { WHY_T1_STOPPED = 1, WHY_DISAGREE = 2, WHY_RATE = 4, WHY_OTHER_VIA = 8 };
+enum { IRQ_STUCK = 1, IRQ_NEVER = 2, IRQ_LEVEL = 3 };
 
 static inline volatile uint8_t *chip_reg(const struct chip *c, unsigned n)
 {
@@ -71,6 +72,7 @@ int  chip_report(const struct chip *c, const struct result *r);  /* draws; 1 if 
 extern const struct chip via1_chip, via2_chip;
 extern const uint32_t via_ticks;     /* MAME's count per loop: the rate's reference */
 void via_timers(const struct chip *a, struct result *ra, const struct chip *b, struct result *rb);
+void via_interrupt(const struct chip *c, struct result *r);
 
 /* lib.c: GCC may call these even in a freestanding build. */
 void *memset(void *d, int c, unsigned long n);

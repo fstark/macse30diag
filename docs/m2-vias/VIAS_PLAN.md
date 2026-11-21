@@ -8,7 +8,7 @@ Spec: [VIAS.md](VIAS.md)
 | 1 | C runtime: workspace, vectors, exception handler, C summary | Done 2026-11-21 |
 | 2 | The register walk: answer, register lines, data lines | Done 2026-11-21 |
 | 3 | VIA timers and their clock | Done 2026-11-21 |
-| 4 | VIA interrupts, the exception case, the whole report | |
+| 4 | VIA interrupts, the exception case, the whole report | Done 2026-11-21 |
 | 5 | Docs, for the real SE/30, and the picture | |
 
 Build gate: `make`
@@ -40,6 +40,14 @@ Test gate:  `make test`
 - `struct result` gains `other_name`, the other VIA's name for `timer counts N per loop, VIA2 counts M`; the timer lines are chosen by flags `WHY_*` in `timer_why`.
 - When both timers of a VIA stop, both `does not count` lines are printed (the design's first-failing rule would print only timer 1's, and then test the interrupt with a stopped timer 2).
 - All 24 cases passed: the 4 new ones and the 20 earlier ones in their phase 3 form.
+
+**Phase 4** (2026-11-21):
+
+- **Measured again**: E1, E2 and T1 did not move (8 011, 8 011, 8 013). The report ends at 0.908 s of emulated time; `SECONDS` stays 2.
+- **Missed in phase 2, done here**: `bench.py` applies `rom_long` to its copy of the image for `{CRC_RD}`, and `rom_long` refuses an address that is not a multiple of 4. Until then `exception` failed on row 4 only: its CRC was computed without the tap.
+- Vector 31 (level 7, the interrupt switch) keeps its exception stub; 25 to 30 lead to `irq`.
+- `via_interrupt` is both VIAs' `extra`, called through the table (`jsr (%a0)` in `main.c`'s code), which is what the case `exception` taps.
+- All 28 cases pass, at the first execution once the bench was fixed. The pictures of `exception` and `many` were looked at.
 
 ---
 

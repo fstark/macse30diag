@@ -2,20 +2,13 @@
    See docs/m2-vias/VIAS_DESIGN.md, sections 2, 5.3 to 5.5. */
 #include "diag.h"
 
-/* Until the interrupt test (phase 4 of M2). */
-static void via_extra(const struct chip *c, struct result *r)
-{
-    (void)c;
-    (void)r;
-}
-
 /* Register n at base + n * 0x200: RS0-RS3 are A9-A12 (macii.cpp:504-505).
    MAME maps the VIAs at 0x50000000 and 0x50002000 with the F mirrored
    (macii.cpp:898-899); 0x50F0xxxx is said to be Apple's (design, unverified
    fact 1). The writes of set[] carry bits 3, 5, 7 only, and IER's. */
 #define VIA_TABLE(NAME, BASE, LEVEL)                                        \
     {                                                                       \
-        .extra = via_extra, .name = NAME, .base = BASE, .stride = 0x200,    \
+        .extra = via_interrupt, .name = NAME, .base = BASE, .stride = 0x200,    \
         .level = LEVEL, .walk_reg = 6, .far_reg = 8,                        \
         .set = { { 6, 0x28 }, { 7, 0x88 }, { 14, 0x87 } },                  \
         .lines = { { 0, 6, 7 }, { 1, 12, 14 }, { 2, 2, 6 }, { 2, 3, 7 },    \
@@ -102,4 +95,63 @@ void via_timers(const struct chip *a, struct result *ra, const struct chip *b, s
         rb->other = ra->t2;
         rb->other_name = a->name;
     }
+}
+
+/* The interrupt (design 5.5): first with T2's flag set but not enabled (an
+   interrupt then is stuck on), then enabled (it must come, at the VIA's
+   level). Each wait is POLLS reads of a VIA register at most. */
+#define POLLS 2000
+
+void via_interrupt(const struct chip *c, struct result *r)
+{
+    volatile uint8_t *ier = chip_reg(c, 14);
+    volatile uint8_t *ifr = chip_reg(c, 13);
+    uint8_t mine = (uint8_t)(1 << c->level);
+    uint8_t seen, stuck;
+    unsigned i, n;
+
+    if (r->flags & (NO_ANSWER | LINES_FAIL | DATA_FAIL | T2_STOPPED))
+        return;
+
+    *ier = 0x7F;
+    *ifr = 0x7F;
+    irq_count = 0;
+    irq_levels = 0;
+    *chip_reg(c, 8) = 0x40;
+    *chip_reg(c, 9) = 0x00;
+    for (i = 0; i < POLLS && !(*ifr & 0x20); i++)
+        ;
+    set_ipl(0);
+    busy_loop(LOOP_N / 64);
+    set_ipl(7);
+    stuck = irq_levels & mine;
+
+    *ifr = 0x7F;
+    irq_count = 0;
+    irq_levels = 0;
+    *ier = 0xA0;
+    set_ipl(0);
+    *chip_reg(c, 8) = 0x40;
+    *chip_reg(c, 9) = 0x00;
+    for (i = 0; i < POLLS && !(irq_levels & mine); i++)
+        (void)*ifr;
+    set_ipl(7);
+    seen = irq_levels;
+    *ier = 0x7F;
+    *ifr = 0x7F;
+
+    if (stuck) {
+        r->irq_why = IRQ_STUCK;
+    } else if (!(seen & mine)) {
+        r->irq_why = IRQ_NEVER;
+        for (n = 1; n < 8; n++) {
+            if (seen >> n & 1) {
+                r->irq_why = IRQ_LEVEL;
+                r->irq_level = (uint8_t)n;
+                break;
+            }
+        }
+    }
+    if (r->irq_why)
+        r->flags |= IRQ_FAIL;
 }

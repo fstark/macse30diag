@@ -78,11 +78,16 @@ def resolve(fault, table):
 
 
 def crc_read(image, faults):
-    """The CRC the ROM computes when the case's rom_flip faults apply."""
+    """The CRC the ROM computes when the case's rom_flip and rom_long faults
+    apply: their taps are in place before step 2 reads the image."""
     data = bytearray(image)
     for fault in faults:
         for off, bit in re.findall(r"rom_flip\(\s*(\w+)\s*,\s*(\d+)\s*\)", fault):
             data[int(off, 0)] ^= 1 << int(bit)
+        for addr, value in re.findall(r"rom_long\(\s*(\w+)\s*,\s*(\w+)\s*\)", fault):
+            off = int(addr, 0) - 0x40000000
+            if 0 <= off < len(data):
+                data[off:off + 4] = (int(value, 0) & 0xFFFFFFFF).to_bytes(4, "big")
     return zlib.crc32(bytes(data[:crc.CRC_OFFSET])) & 0xFFFFFFFF
 
 

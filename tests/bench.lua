@@ -167,6 +167,9 @@ end
 
 -- The long at addr reads x.
 function rom_long(addr, x)
+    if addr % 4 ~= 0 then
+        error("rom_long: address not a multiple of 4")
+    end
     keep(space():install_read_tap(addr, addr + 3, "bench_rom_long",
         function(offset, data, mask)
             return x

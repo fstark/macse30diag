@@ -11,6 +11,8 @@ void c_main(int rom_fault)
     walk(&via1_chip, &r1);
     walk(&via2_chip, &r2);
     via_timers(&via1_chip, &r1, &via2_chip, &r2);
+    via1_chip.extra(&via1_chip, &r1);      /* the interrupt tests, through the table */
+    via2_chip.extra(&via2_chip, &r2);
     faults += chip_report(&via1_chip, &r1);
     faults += chip_report(&via2_chip, &r2);
     summary(faults);

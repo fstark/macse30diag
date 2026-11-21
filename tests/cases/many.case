@@ -1,0 +1,46 @@
+fault: rom_flip(0x3FF00, 0)
+fault: via_stuck(1, 5, 0)
+fault: via_silent(2, 0)
+---
+╔══════════════════════════════════════════════════════════════╗
+║ SE/30 DIAG 0.2                                               ║
+╟──────────────────────────────────────────────────────────────╢
+║ CPU and ROM       code is running                         OK ║
+║ ROM checksum      {CRC_RD}, expected {STORED}           FAIL ║
+║ Video RAM         64K                                     OK ║
+║ VIA1              registers, timers, interrupt          FAIL ║
+║   data bit 5 reads 0 whatever is written                     ║
+║   not tested: timers, interrupt                              ║
+║ VIA2              registers, timers, interrupt     NO ANSWER ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+╟──────────────────────────────────────────────────────────────╢
+║ 3 faults. Nothing more is tested in this version.            ║
+╚══════════════════════════════════════════════════════════════╝

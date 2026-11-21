@@ -7,8 +7,8 @@ fault: via_high_add(2, 9, -16)
 ║ CPU and ROM       code is running                         OK ║
 ║ ROM checksum      {STORED}                                OK ║
 ║ Video RAM         64K                                     OK ║
-║ VIA1              registers, timer 8011                   OK ║
-║ VIA2              registers, timer 12107                FAIL ║
+║ VIA1              registers, interrupt, timer 8011        OK ║
+║ VIA2              registers, interrupt, timer 12107     FAIL ║
 ║   timer counts 12107 per loop, expected about 8011           ║
 ║                                                              ║
 ║                                                              ║

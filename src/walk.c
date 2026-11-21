@@ -113,7 +113,7 @@ int chip_report(const struct chip *c, const struct result *r)
     else if (r->flags)
         verdict = "FAIL";
     if (r->t2 >= 16) {
-        p = put_str(found, "registers, timer ");
+        p = put_str(found, "registers, interrupt, timer ");
         put_dec(p, r->t2);
     } else {
         put_str(found, "registers, timers, interrupt");
@@ -199,6 +199,18 @@ int chip_report(const struct chip *c, const struct result *r)
     }
     if (r->flags & T2_STOPPED)
         evidence("not tested: interrupt");
+
+    if (r->irq_why == IRQ_STUCK)
+        evidence("interrupt stuck on");
+    if (r->irq_why == IRQ_NEVER)
+        evidence("interrupt never arrives");
+    if (r->irq_why == IRQ_LEVEL) {
+        p = put_str(line, "interrupt arrives at level ");
+        p = put_dec(p, r->irq_level);
+        p = put_str(p, ", expected ");
+        put_dec(p, c->level);
+        evidence(line);
+    }
 
     return r->flags != 0;
 }
