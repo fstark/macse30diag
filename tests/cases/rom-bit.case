@@ -6,8 +6,8 @@ fault: rom_flip(0x3FF00, 0)
 ║ CPU and ROM       code is running                         OK ║
 ║ ROM checksum      {CRC_RD}, expected {STORED}           FAIL ║
 ║ Video RAM         64K                                     OK ║
-║                                                              ║
-║                                                              ║
+║ VIA1              registers                               OK ║
+║ VIA2              registers                               OK ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

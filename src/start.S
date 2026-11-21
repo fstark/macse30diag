@@ -83,6 +83,14 @@ exception:
         CALL1   draw_addr
         bra     halt
 
-| buserr: a bus error. Phase 2 of M2 adds the probes; until then, an exception.
-buserr: move.w  #2,%d0
+| buserr: a bus error. During a probe (crt.S), with SP in the stack, it is
+| expected: the probe returns -1. Otherwise it is an exception.
+buserr: cmpa.l  #STACK_LOW,%sp
+        blo     1f
+        cmpa.l  #STACK_TOP,%sp
+        bhi     1f
+        tst.b   probe_active
+        beq     1f
+        jmp     probe_fault
+1:      move.w  #2,%d0
         bra     exception

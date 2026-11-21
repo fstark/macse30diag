@@ -1,0 +1,44 @@
+fault: via_stuck(2, 3, 1)
+---
+╔══════════════════════════════════════════════════════════════╗
+║ SE/30 DIAG 0.2                                               ║
+╟──────────────────────────────────────────────────────────────╢
+║ CPU and ROM       code is running                         OK ║
+║ ROM checksum      {STORED}                                OK ║
+║ Video RAM         64K                                     OK ║
+║ VIA1              registers                               OK ║
+║ VIA2              registers, timers, interrupt          FAIL ║
+║   data bit 3 reads 1 whatever is written                     ║
+║   not tested: timers, interrupt                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+╟──────────────────────────────────────────────────────────────╢
+║ 1 fault. Nothing more is tested in this version.             ║
+╚══════════════════════════════════════════════════════════════╝

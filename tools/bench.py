@@ -6,6 +6,7 @@
 A case file is zero or more "fault: <Lua call>" lines, a line "---", then the
 42 rows of the expected screen. {STORED} is replaced by the CRC stored in the
 image, {CRC_RD} by the CRC of the image with the case's rom_flip applied.
+In a fault line, {SYM name} is the address of symbol name, from the ELF file.
 Each case writes build/cases/NAME/{case.lua,screen.png,screen.txt}.
 See docs/m1-hello/HELLO_DESIGN.md, section 9.
 """
@@ -29,6 +30,8 @@ SECONDS = 2
 
 MAME = os.environ.get("MAME", "mame")
 IMAGE = os.path.join(ROOT, "build", "macse30diag.rom")
+ELF = os.path.join(ROOT, "build", "macse30diag.elf")
+NM = os.environ.get("NM", "m68k-elf-nm")
 ROMPATH = os.path.join(ROOT, "build", "roms")
 CASES = os.path.join(ROOT, "tests", "cases")
 OUT = os.path.join(ROOT, "build", "cases")
@@ -55,6 +58,25 @@ def parse(path):
     return faults, rows
 
 
+def symbols():
+    """name -> address, from the ELF file."""
+    out = subprocess.run([NM, ELF], capture_output=True, text=True, check=True).stdout
+    table = {}
+    for line in out.splitlines():
+        parts = line.split()
+        if len(parts) == 3:
+            table[parts[2]] = int(parts[0], 16)
+    return table
+
+
+def resolve(fault, table):
+    def one(m):
+        if m.group(1) not in table:
+            sys.exit(f"no symbol {m.group(1)} in {ELF}")
+        return f"0x{table[m.group(1)]:08X}"
+    return re.sub(r"\{SYM (\w+)\}", one, fault)
+
+
 def crc_read(image, faults):
     """The CRC the ROM computes when the case's rom_flip faults apply."""
     data = bytearray(image)
@@ -64,8 +86,9 @@ def crc_read(image, faults):
     return zlib.crc32(bytes(data[:crc.CRC_OFFSET])) & 0xFFFFFFFF
 
 
-def run(name, image):
+def run(name, image, table):
     faults, expected = parse(os.path.join(CASES, name + ".case"))
+    faults = [resolve(f, table) for f in faults]
     stored = crc.stored(image)
     expected = [r.replace("{STORED}", f"{stored:08X}")
                  .replace("{CRC_RD}", f"{crc_read(image, faults):08X}") for r in expected]
@@ -115,7 +138,8 @@ def main(argv):
     with open(IMAGE, "rb") as f:
         image = f.read()
     with concurrent.futures.ThreadPoolExecutor(max_workers=os.cpu_count()) as pool:
-        results = list(pool.map(lambda n: run(n, image), names))
+        table = symbols()
+        results = list(pool.map(lambda n: run(n, image, table), names))
     failed = [n for n, ok, _ in results if not ok]
     for _, _, report in results:
         print(report)

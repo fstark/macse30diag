@@ -6,7 +6,7 @@ Spec: [VIAS.md](VIAS.md)
 | Phase | Description | Status |
 |-------|-------------|--------|
 | 1 | C runtime: workspace, vectors, exception handler, C summary | Done 2026-11-21 |
-| 2 | The register walk: answer, register lines, data lines | |
+| 2 | The register walk: answer, register lines, data lines | Done 2026-11-21 |
 | 3 | VIA timers and their clock | |
 | 4 | VIA interrupts, the exception case, the whole report | |
 | 5 | Docs, for the real SE/30, and the picture | |
@@ -24,6 +24,14 @@ Test gate:  `make test`
 - `report.S` keeps M1's summary code only for the video RAM fault path, where the count is 1 or 2 and the report stops: `s_no_fault` and `s_no_more` are gone from it.
 - All 13 M1 cases pass with the title 0.2; `clean` and `rom-bit` now get their summary from C.
 - The exception handler is exercised by the case `exception` in phase 4.
+
+**Phase 2** (2026-11-21):
+
+- All 7 new cases and the 13 earlier ones passed at their first execution. In `via2-rs3`, register 12 read through the alias did not match `0x28`: RS3 is the only line.
+- `chip_reg(c, n)` (an inline function in `diag.h`) gives a register's address; the VIA table is one macro, `VIA_TABLE`, used twice.
+- The bench's VIA read faults put the changed byte on every lane; `via_write` changes only the lane `mem_mask` selects.
+- The probes' variables and the handlers' (`probe_sp`, `irq_count`, `probe_active`, `irq_levels`) are in `crt.S`'s `.bss`.
+- `probe_write8` ends its write with a `nop`, so that a bus error on the write comes while `probe_active` is set (the 68030 may go on while a write is pending).
 
 ---
 

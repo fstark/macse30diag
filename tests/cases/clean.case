@@ -5,8 +5,8 @@
 ║ CPU and ROM       code is running                         OK ║
 ║ ROM checksum      {STORED}                                OK ║
 ║ Video RAM         64K                                     OK ║
-║                                                              ║
-║                                                              ║
+║ VIA1              registers                               OK ║
+║ VIA2              registers                               OK ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

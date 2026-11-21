@@ -2,10 +2,16 @@
    See docs/m2-vias/VIAS_DESIGN.md, section 5.2. */
 #include "diag.h"
 
+static struct result r1, r2;
+
 void c_main(int rom_fault)
 {
     int faults = rom_fault;
 
+    walk(&via1_chip, &r1);
+    walk(&via2_chip, &r2);
+    faults += chip_report(&via1_chip, &r1);
+    faults += chip_report(&via2_chip, &r2);
     summary(faults);
     stop();
 }

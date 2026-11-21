@@ -17,12 +17,55 @@ void set_ipl(int level);
 void busy_loop(uint32_t n);
 void stop(void) __attribute__((noreturn));
 
+int  probe_read8(const volatile uint8_t *p);      /* the byte, or -1 on a bus error */
+int  probe_write8(volatile uint8_t *p, uint8_t v); /* 0, or -1 on a bus error */
+extern volatile uint32_t irq_count;               /* interrupts taken */
+extern volatile uint8_t  irq_levels;              /* bit n: one came at level n */
+
 /* text.c */
 char *put_str(char *p, const char *s);
 char *put_dec(char *p, uint32_t v);
 void report_line(const char *name, const char *found, const char *verdict);
 void evidence(const char *text);
 void summary(int faults);
+
+/* walk.c: the register walk. See docs/m2-vias/VIAS_DESIGN.md, section 5.3. */
+struct result;
+struct chip {
+    void (*extra)(const struct chip *, struct result *);  /* first: the case exception taps it */
+    const char *name;            /* "VIA1" */
+    uint32_t base;               /* the address of register 0 */
+    uint16_t stride;             /* bytes from one register to the next */
+    uint8_t  level;              /* its interrupt level */
+    uint8_t  walk_reg, far_reg;  /* holds a written value; write-only, takes the opposite */
+    struct { uint8_t reg, value; } set[3];       /* the register line check's writes */
+    struct { uint8_t line, a, b; } lines[5];     /* line has no effect when a and b read alike */
+    uint8_t  undo_reg, undo_value;               /* undoes set[] */
+};
+
+enum { NO_ANSWER = 1, LINES_FAIL = 2, DATA_FAIL = 4, TIMERS_FAIL = 8, T2_STOPPED = 16, IRQ_FAIL = 32 };
+
+struct result {
+    uint8_t  flags;
+    uint8_t  lines_bad;          /* bit n: register line RSn has no effect */
+    uint8_t  zero, one;          /* data bits read 0 / 1 whatever is written */
+    uint8_t  pair;               /* bit 7: a pair; bits 0-2 and 3-5: its bits */
+    uint32_t t1, t2;             /* counts over the loop; 0 when not measured */
+    uint8_t  timer_why;          /* which timer line, section 6 */
+    uint32_t other;              /* the other count the timer line quotes */
+    uint8_t  irq_why, irq_level; /* which interrupt line, and the level seen */
+};
+
+static inline volatile uint8_t *chip_reg(const struct chip *c, unsigned n)
+{
+    return (volatile uint8_t *)(c->base + (uint32_t)n * c->stride);
+}
+
+void walk(const struct chip *c, struct result *r);
+int  chip_report(const struct chip *c, const struct result *r);  /* draws; 1 if a fault */
+
+/* via.c */
+extern const struct chip via1_chip, via2_chip;
 
 /* lib.c: GCC may call these even in a freestanding build. */
 void *memset(void *d, int c, unsigned long n);

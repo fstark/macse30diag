@@ -78,3 +78,49 @@ busy_loop:
 | void stop(void): the end of the report.
         .globl  stop
 stop:   bra     halt
+
+| The probes: one byte access that a bus error cannot stop. buserr (start.S)
+| sees probe_active, puts SP back to probe_sp, and returns -1 from here.
+| docs/m2-vias/VIAS_DESIGN.md, section 5.1.
+
+| int probe_read8(const volatile uint8_t *p): the byte, or -1.
+        .globl  probe_read8
+probe_read8:
+        move.l  4(%sp),%a0
+        move.l  %sp,probe_sp
+        st      probe_active
+        moveq   #0,%d0
+        move.b  (%a0),%d0
+        sf      probe_active
+        rts
+
+| int probe_write8(volatile uint8_t *p, uint8_t v): 0, or -1. The nop waits
+| for the write to end, so its bus error comes while probe_active is set.
+        .globl  probe_write8
+probe_write8:
+        move.l  4(%sp),%a0
+        move.l  8(%sp),%d1
+        move.l  %sp,probe_sp
+        st      probe_active
+        move.b  %d1,(%a0)
+        nop
+        sf      probe_active
+        moveq   #0,%d0
+        rts
+
+| probe_fault: from buserr, during a probe. The bus error frame is dropped.
+        .globl  probe_fault
+probe_fault:
+        sf      probe_active
+        move.l  probe_sp,%sp
+        moveq   #-1,%d0
+        rts
+
+| The handlers' variables, in the workspace (cleared by c_entry).
+        .bss
+        .balign 4
+        .globl  probe_sp, irq_count, probe_active, irq_levels
+probe_sp:       .space  4
+irq_count:      .space  4
+probe_active:   .space  1
+irq_levels:     .space  1
