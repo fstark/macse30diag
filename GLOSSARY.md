@@ -56,6 +56,10 @@ _Avoid_: U-number, reference designator, location
 The last column of a test's line: ✓ passed, × failed or no answer, – not tested.
 _Avoid_: result, status
 
+**Terminated**:
+Said of the SCSI bus when its lines are pulled to "off" by terminators: the internal drive, or a terminator plug. The SE/30 board has none of its own. Shorts between SCSI lines can only be tested on a terminated bus.
+_Avoid_: closed, ended
+
 **Overlay**:
 The state after reset in which the ROM also answers at address 0 and main RAM cannot be reached. Step 5 switches it off.
 _Avoid_: ROM mirror, boot map

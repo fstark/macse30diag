@@ -48,6 +48,16 @@ Decided by Fred ([docs/m2-vias/VIAS.md](m2-vias/VIAS.md)):
 - An exception nobody expected stops the ROM. **Changed 2026-11-21:** the summary row says `The ROM crashed (error N at XXXX XXXX): please report it.`, since it is the ROM's fault, not the board's. A bus error from a chip being probed is NO ANSWER.
 - The title carries the version, raised once per milestone.
 
+## Decisions (2026-11-21, M4)
+
+Decided by Fred ([docs/m4-scc-scsi/SCC_SCSI.md](m4-scc-scsi/SCC_SCSI.md)):
+
+- One SCSI test, the full one: the chip drives each bus line and reads it back. It never selects a device, never sends a command, and pulses the bus reset once.
+- Shorts between SCSI lines are tested only on a terminated bus; the board has no terminators of its own. On a bus that is not terminated, the screen names the lines on and says what to plug in.
+- No SCSI interrupt and no parity line in M4: MAME cannot raise the one and has not the other; they can be added in M7, at the board.
+- The serial test stays inside the chip (its internal loopback): nothing reaches a modem or a printer. A test of the ports themselves needs a loopback plug: a later option.
+- The ROM resets the serial chip first, as it has no reset line.
+
 ## Decisions (2026-11-21, after M3)
 
 Decided by Fred, the user first (AGENTS.md):
@@ -175,6 +185,8 @@ Read on 2026-11-20 from MAME's source (`src/mame/apple/macii.cpp`) and the Retro
 | Room left | the picture takes 21 888 bytes of page 2, so page 1 (32K) is free for the workspace | computed |
 | Video ROM | 8K at `$FEFF E000` (the wiki says `$FEFF 0000`) | MAME |
 | VIA1, VIA2 | `$5000 0000`, `$5000 2000`, mirrored up to `$50F0 0000`; the ROM uses `$50F0 0000` and `$50F0 2000` | `macii.cpp:898-899`, wiki |
+| SCC | `$5000 4000`, mirrored to `$50F0 4000`: +0 B control, +2 A control, +4 B data, +6 A data; one register pointer for both channels; RR12/RR13 read back WR12/WR13; WR9 `0xC0` resets it; its timer clocked from RTxC (3.672 MHz on the board, 3.6864 MHz in MAME); interrupt level 4; local loopback in WR14 | `macii.cpp:900`, `944-945`; `z80scc.cpp:903-941`, `1205`, `1616-1628`, `2031-2050`, `2313-2338`; Guide Fig 10-5 p.369, Table 3-5 p.101 |
+| SCSI chip | registers at `$5001 0000 + n × $10`, mirrored to `$50F1 0000`; the 53C80 drives the bus from its own pins (no buffer) and reads it back; no terminators on the logic board; IRQ to VIA2 CB2 | `macii.cpp:308-312`, `363-369`, `372-375`; `ncr5380.cpp`; NCR SP-1051 pp.8-24; schematic "SWIM & SCSI"; Guide pp.377-378, Fig 11-8 p.390 |
 | Chip positions | printed on the board on a grid (A-L along the gold contacts, 1-13 up the side): VIA1 UK12, VIA2 UK11 (both marked 65C22: only the signals tell them apart), video RAM UC6 and UC7, SCC UG12, SCSI UI12, sound UE10, SWIM UJ11, clock chip UK4, ADB UL11, FPU UI5, CPU UK8, glue UI8; the ROM socket is ROMSIMM1 | schematic redraw 050-0253-01; photo of board 820-0260-10 (RetroTechWiki, 2019) |
 | VIA registers | register n at base + n × `$200` (RS0-RS3 are A9-A12); a byte at any lane; DDRA, DDRB, the T1 latches, ACR, PCR read back; IER reads with bit 7 set | `macii.cpp:504-509`, `6522via.cpp:702-728`, `807-816` |
 | VIA clock | both at C7M/10 = 783.36 kHz | `macii.cpp:54-55`, `1002`, `1009` |
@@ -245,7 +257,7 @@ What only a run can settle. Each milestone adds its rows, and the last milestone
 | The busy loop's speed against MAME's | The clock on each VIA line: 783 kHz in MAME. | Within ±25% (590 to 980 kHz): nothing to do. Outside, on a healthy board: the CPU runs the loop at another speed than MAME; scale `VIA_TICKS` (`src/via.c`) by 783 / the kHz shown. |
 | Both VIAs on one clock | The two counts. | Equal within 1/64: as designed. Not: drop the comparison for this board. |
 | The VIA interrupt levels 1 and 2, and autovectors | The VIA lines, and the summary. | ✓: as MAME. `arrives at level N`: the glue's levels differ. `The ROM crashed (error 25 or 26 …)` during the VIAs: the glue does not autovector. |
-| The SCC after power on | Any `arrives at level 4`. | The SCC, which has no reset pin, asks for an interrupt: M4 must quiet it before the VIA interrupt tests. |
+| The SCC after power on | Any `arrives at level 4`. | **Answered in M4:** the ROM resets the SCC first; a level-4 interrupt during the VIA tests would now mean the reset did not take. |
 | The chip positions | Each chip named on the screen (VIA1 UK12, VIA2 UK11, UC6, UC7), on each of Fred's boards. | As printed: right. Otherwise the board is another revision than 820-0260-10: note it, and the positions per revision. |
 | Video RAM, 8 bits wide | A healthy board: the Video RAM line. | ✓: as designed. A fault on a real board names one chip pin. |
 | The 6522 reset values (open point 16) | No `register line` evidence on the healthy board. | One: a register thought 0 at reset is not. |
@@ -254,6 +266,15 @@ What only a run can settle. Each milestone adds its rows, and the last milestone
 | An empty bank B (open point 19) | A board with only SIMM3 and SIMM4 filled. | `SIMM1+2: empty`: as designed. Sizes for SIMM1+2, or a failure there: a floating bus was read as RAM. |
 | 128 MB | Fred's 128 MB board. | `SIMM3+4: 4 x 16MB   SIMM1+2: 4 x 16MB`. |
 | Several boards | Fred's SE/30s with different RAM. | Each Main RAM line matches its SIMMs. |
+| The SCC's and SCSI's addresses (open point 20) | Both lines. | `no answer` on the healthy board: the address or spacing is wrong. |
+| The serial clock | The SCC line. | `3.67 MHz`: as the Guide. Else the board's clock differs; check the bound. |
+| The serial ports stay quiet | A modem, or a meter on the modem port's TxD, during the test. | Nothing: as designed. Activity: RTS does not gate the driver on this board. |
+| The SCC's recovery time (open point 22) | The SCC line on the healthy board. | ✓: the wait is long enough. Faults that change from run to run: lengthen it. |
+| A drive notices only the reset | A board with its drive: the SCSI line, then boot the stock ROM. | ✓ and a normal boot: as designed. |
+| No terminator | A board with nothing on SCSI. | `bus lines driven ✓` and the advice: as designed. All lines off with nothing plugged in: this board terminates itself. |
+| Register 6 as the A2 reference | No `register line A2` on the healthy board. | One: pick another reference register. |
+| `J4` on the board | The board, by the DB-25. | Printed: as the screen says. Not: name the connector as printed. |
+| The SCSI interrupt and parity (open point 21) | At the board, if wanted: add the tests. | — |
 
 ## Milestones
 
@@ -264,7 +285,7 @@ M1 to M6 are done in MAME. M7 holds every run on the real SE/30.
 | M1 Hello | toolchain, `make`, `make test`, `make run`; steps 1 to 3; the frame, the title and the lines up to Video RAM | the case with no fault, and the cases with an injected ROM or video RAM fault, give their expected reports. **Done 2026-11-21** ([docs/m1-hello/](m1-hello/)) |
 | M2 VIAs | C, the workspace, the exception vectors, the register walk, VIA1 and VIA2 (step 4) | the cases with injected VIA faults give their expected reports. **Done 2026-11-21** ([docs/m2-vias/](m2-vias/)) |
 | M3 Main RAM | step 5 | the cases with injected RAM faults give their expected reports, per bank and SIMM. **Done 2026-11-21** ([docs/m3-ram/](m3-ram/)) |
-| M4 SCC and SCSI | two more tables for the register walk | the cases with injected bus faults give their expected reports |
+| M4 SCC and SCSI | two more tables for the register walk | the cases with injected bus faults give their expected reports. **Done 2026-11-21** ([docs/m4-scc-scsi/](m4-scc-scsi/)) |
 | M5 The rest | sound, SWIM, clock chip, ADB, FPU, video ROM | every line reads as expected in MAME, and what MAME cannot model is on the list for the real SE/30 |
 | M6 Passes | repeated passes, the long RAM test | a fault injected in one pass only is caught and stays on the screen |
 | M7 Real SE/30 | `make simm`, checked against the known-good set; then the runs, working through "For the real SE/30" | every line ends in ✓ on the healthy SE/30, and a removed SIMM is reported at its socket |
@@ -299,6 +320,9 @@ M1 to M6 are done in MAME. M7 holds every run on the real SE/30.
 17. The VIAs' real addresses and bus lanes (`$50F0 0000`, 8-bit ports on D24-D31), from the Guide to the Macintosh Family Hardware and the MC68030 User's Manual (dynamic bus sizing).
 18. Where bank B starts on the real glue: 4 × the SIMM size (Guide p.167, inferred) or as MAME. The ROM probes; a run checks the sizes it finds.
 19. What an empty bank B, or space past the RAM, gives on the real board: a floating value, a mirror, or a bus error (Guide p.193 and p.135 differ). All three read as empty.
+20. The SCC's and SCSI chip's real addresses and register spacing on the SE/30: the Guide gives the SCC's range only.
+21. The SCSI interrupt (IRQ to VIA2 CB2: MAME inverts it, the schematic shows no inverter) and the parity line: to add in M7, at the board.
+22. The Z8530's recovery time between accesses, from its datasheet: the ROM waits about 4 µs.
 
 ## References
 

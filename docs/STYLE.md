@@ -69,6 +69,9 @@ There is no stack before M2: a call puts its return address in a register.
 - **Text**: C draws through `text_at`; `report_line` and `evidence` take the next free row from 6 on; `summary` writes row 40.
 - **The user first** (AGENTS.md): a verdict is one glyph, `V_OK` ✓, `V_FAIL` ×, `V_SKIP` –, at the last column (codes 0x0E-0x10 of `tools/font.py`). A chip's line gives its position (`struct chip`'s `position`); numbers carry their unit.
 - **A chip** is a `struct chip` (`walk.c` reads it), plus an `extra` function for what only it needs. The table is `aligned(4)`.
+  - The walk reaches it only through its `rd` and `wr` (probed: a bus error is `no answer`); each data bit has its register and the bits it may hold (`walk_reg`, `walk_mask`); a register goes back to 0 before the walk moves on.
+  - Its register lines are named as on the chip (`line_names`), and `untested` says what a line fault leaves untested.
+  - `found` gives what the line shows, `more` the chip's own evidence lines.
 - **Waits** are counted in reads of a chip register or in `busy_loop` turns, never unbounded.
 
 ## Host scripts
