@@ -36,7 +36,7 @@ Decided by Fred:
 - Everything up to and including the Video RAM result is drawn with no workspace, so a video RAM fault is reported on the screen it damages. If the part of video RAM that holds the picture does not work, nothing can be read: accepted.
 - The workspace (stack, variables) is in video RAM. The ROM never uses main RAM for itself.
 - Assembly up to step 3 of the ladder, C after it, both built with GCC.
-- The tests repeat until power off, to catch faults that come and go. Video RAM is tested once, at power on.
+- The tests repeat until power off, to catch faults that come and go. Video RAM is tested once, at power on. **Changed 2026-11-21 (M6):** its data and address lines are checked again in every pass, each byte put back; its cells stay at power on only.
 
 ## Decisions (2026-11-21, M2)
 
@@ -57,6 +57,19 @@ Decided by Fred ([docs/m4-scc-scsi/SCC_SCSI.md](m4-scc-scsi/SCC_SCSI.md)):
 - No SCSI interrupt and no parity line in M4: MAME cannot raise the one and has not the other; they can be added in M7, at the board.
 - The serial test stays inside the chip (its internal loopback): nothing reaches a modem or a printer. A test of the ports themselves needs a loopback plug: a later option.
 - The ROM resets the serial chip first, as it has no reset line.
+
+## Decisions (2026-11-21, M6)
+
+Decided by Fred ([docs/m6-passes/PASSES.md](m6-passes/PASSES.md)):
+
+- A pass of chip tests, then 4 MB of the cell test, and again until power off. Every chip is then tested every 25 s or so, whatever the RAM size. The cell test starts after the first pass (rule 5).
+- The cell test is a march (March C-), run with all zeros and ones, then with alternating bits.
+- It goes in 1 MB parts that alternate between SIMM3A-SIMM4B and SIMM1A-SIMM2B: every read reaches the four SIMMs of a bank at once, so a SIMM cannot be tested alone, and all eight are tested within the first 2 MB.
+- A RAM zone at the bottom of the screen shows the RAM pass, the SIMMs under test (or `paused`), the MB done to 0.1 MB, and a bar. No addresses.
+- A bad cell is reported under Main RAM, which turns ×: the SIMM, its data bit, how many wrong reads.
+- A fault that came and went keeps its × and the evidence of every pass, merged, with a line saying how often it failed. A steady fault gets no such line.
+- Video RAM's data and address lines are checked again in every pass (open point 12).
+- First pass only, as they act outside the board: the tone, the clock's write, the SCSI bus reset, asking the floppy drives whether they are there. Each runs the first time its test gets to it.
 
 ## Decisions (2026-11-21, M5)
 
@@ -82,7 +95,7 @@ Decided by Fred, the user first (AGENTS.md):
 Decided by Fred ([docs/m3-ram/RAM.md](m3-ram/RAM.md)):
 
 - Step 5 sizes each bank and tests its data and address lines; its cells come with the passes (M6).
-- A report that could pass the frame is capped: per bank one line per SIMM, at most 5 address lines (or 4 and `and K more`); past row 38, `and more not shown`.
+- A report that could pass the frame is capped: per bank one line per SIMM, at most 5 address lines (or 4 and `and K more`); past row 38, `and more not shown`. **From M6:** past row 36, the RAM zone taking rows 37 and 38.
 - Inside a SIMM, data bits are the SIMM's own; address lines are the CPU's.
 - Main RAM runs only when both VIAs' register and data lines passed; otherwise not tested (–), `needs VIA1` (or VIA2).
 - The sockets are named as on the schematic, SIMM1A to SIMM4B; the board prints one label per pair.
@@ -95,7 +108,7 @@ Decided by Fred ([docs/m3-ram/RAM.md](m3-ram/RAM.md)):
 2. It never hangs: every wait has a timeout.
 3. It never goes silent: a line is drawn as soon as its test ends.
 4. It is harmless to the machine: nothing is written to a SCSI drive or a floppy, and the clock chip's time and settings are left alone (it is write-protected after the reading, as Apple asks: M5).
-5. Quick checks before long ones: every chip gets a verdict within seconds, the long RAM test runs in the later passes.
+5. Quick checks before long ones: every chip gets a verdict within seconds, the long RAM test runs in the later passes: a slice of 4 MB after each pass (M6).
 6. A test keeps its evidence: it reports what it read, not only pass or fail.
 
 ## The ladder
@@ -114,7 +127,8 @@ Decided by Fred ([docs/m3-ram/RAM.md](m3-ram/RAM.md)):
 - Steps 1 to 3 have no stack: a subroutine gets its return address in a register.
 - The VIAs come before main RAM because main RAM depends on them: a VIA1 pin switches the overlay off (the ROM shown at address 0 after reset, hiding the first 256K of RAM), and VIA2 pins give the glue logic the size of bank A.
 - Exception vectors are in ROM, through the 68030's vector base register. From step 4 on, a bus error on a dead chip becomes a line of the report. Steps 1 to 3 touch nothing that could fault, as there is no stack to take the exception.
-- Steps 1 to 3 run once, at power on. A pass repeats steps 4 to 6. The video RAM test wipes the memory that by then holds the screen and the workspace, so it is not repeated: a video RAM fault that comes and goes shows as wrong pixels or a crash, not as a line of the report.
+- Steps 1 to 3 run once, at power on. A pass repeats steps 4 to 6. The video RAM test wipes the memory that by then holds the screen and the workspace, so it is not repeated. From M6, each pass from the second checks video RAM's data and address lines again, each byte put back at once: a line fault that comes and goes gets its line of the report. Its cells are tested at power on only.
+- Between two passes, a slice of the cell test: 4 MB of main RAM, its cells written and read back (M6).
 
 ### The register walk
 
@@ -133,7 +147,7 @@ An open line does not read as 0. It reads as what was last on the bus, which can
 
 ```
 ╔══════════════════════════════════════════════════════════════╗
-║ SE/30 DIAG 0.1                                        PASS 1 ║
+║ SE/30 DIAG 0.6                                        PASS 5 ║
 ╟──────────────────────────────────────────────────────────────╢
 ║ CPU and ROM       code is running                          ✓ ║
 ║ ROM checksum      3A7F19C2                                 ✓ ║
@@ -152,6 +166,8 @@ An open line does not read as 0. It reads as what was last on the bus, which can
 ║ ADB UL11          controller, keyboard, mouse              ✓ ║
 ║ FPU UI5           registers, arithmetic                    ✓ ║
 ║ Video ROM UK6     checksum 4F71FF1A                        ✓ ║
+╟──────────────────────────────────────────────────────────────╢
+║ RAM cells, pass 1: SIMM1A 1B 2A 2B  5.3 of 16 MB  ███░░░░░░░ ║
 ╟──────────────────────────────────────────────────────────────╢
 ║ 3 faults. The tests repeat until power off.                  ║
 ╚══════════════════════════════════════════════════════════════╝
@@ -176,7 +192,7 @@ A chip's line names it and its position, as the board prints them (`VIA1 UK12`):
 | timer does not count, seconds do not advance | the chip's clock |
 | no answer | chip select, power or a dead chip: they cannot be told apart |
 
-- A failure seen in any pass stays on the screen. `PASS n` counts the passes.
+- A failure seen in any pass stays on the screen, with the evidence of every pass merged; when the test also passed in some pass, `came and went: failed in K of N passes, last in pass L`. `PASS n` counts the passes; the RAM zone counts its own RAM passes.
 - No key is needed at any point: ADB may be dead.
 
 ## Hardware facts used
@@ -209,7 +225,8 @@ Read on 2026-11-20 from MAME's source (`src/mame/apple/macii.cpp`) and the Retro
 | Bus errors | none from a VIA in MAME: the driver's only one is SCSI's | `macii.cpp:377-380` |
 | Overlay | VIA1 PA4 (DDRA bit 4, ORA bit 4 low) switches it off. Real: all of `$0000 0000`-`$3FFF FFFF` is ROM while on; MAME: only the 256K at 0 | Guide p.131, Table 4-5 p.163; `macii.cpp:297`, `301`, `437-443`, `586` |
 | RAM size bits | VIA2 PA6-7: the size of bank A's chips, 256K, 1M, 4M, 16Mbit; they set where the glue stops selecting bank A. MAME's bank B is flat after bank A whatever the code | Guide Tables 4-9, 4-10 pp.166-167; `macii.cpp:574-705` |
-| Sockets | bank A: SIMM3A D0-7, SIMM3B D8-15, SIMM4A D16-23, SIMM4B D24-31; bank B: SIMM1A … SIMM2B the same. The board prints SIMM1 to SIMM4, one label per pair (Fred's board 820-0260-10, photo of 2026-11-21) | schematic redraw 050-0253-01 sheet 3; Guide p.216 |
+| Sockets | bank A: SIMM3A D0-7, SIMM3B D8-15, SIMM4A D16-23, SIMM4B D24-31; bank B: SIMM1A … SIMM2B the same, so a long read or write reaches the four SIMMs of a bank at once. The board prints SIMM1 to SIMM4, one label per pair (Fred's board 820-0260-10, photo of 2026-11-21) | schematic redraw 050-0253-01 sheet 3; Guide p.216 |
+| Caches | the ROM only ever sets CACR to `$0009` (instruction cache on) or `$0008` (off), never the data cache's enable, so the cell test's reads reach the RAM; MAME models the instruction cache only and resets CACR to 0. The board's data cache off after reset: from the MC68030 User's Manual, page to cite | `crt.S`; `m68kcpu.h:98-102`, `567`; `m68kcpu.cpp:2610` |
 | SIMMs | 30-pin, 8 bits wired; four of one size per bank or none; bank A never empty; larger SIMMs in bank A | Guide p.211; technote HW 25 |
 | MAME's RAM | `-ramsize` 1M to 128M, one flat buffer, no SIMM; reads past it 0; a map change drops the Lua taps in it | `macii.cpp:1028`, `1064`, `ram.cpp:174`, `emumem_hedr.ipp:268-282` |
 | SCC | `$5000 4000` | MAME, wiki |
@@ -298,6 +315,11 @@ What only a run can settle. Each milestone adds its rows, and the last milestone
 | Register 6 as the A2 reference | No `register line A2` on the healthy board. | One: pick another reference register. |
 | `J4` on the board | The board, by the DB-25. | Printed: as the screen says. Not: name the connector as printed. |
 | The SCSI interrupt and parity (open point 21) | At the board, if wanted: add the tests. | — |
+| The passes run | Leave it on 10 minutes. | `PASS` keeps counting and every line stays ✓: as designed. A line that turns × on a healthy board: a test that does not leave its chip as it found it. |
+| The cell test's speed | Time one RAM pass with a watch, at the board's RAM size. | Near MAME's 5.5 s per MB: as measured in MAME. Much slower: the march can be sped up (unrolled loops). |
+| The RAM zone moves | Watch it during a slice. | The MB count moves about every half second: as designed. |
+| A bad SIMM, by hand | Tape over one SIMM contact (to try), or a SIMM known bad. | Its socket named under Main RAM within the first slice. |
+| The data cache | The cell test on a SIMM known bad. | Its wrong reads found: the reads reach the RAM. |
 
 ## Milestones
 
@@ -310,7 +332,7 @@ M1 to M6 are done in MAME. M7 holds every run on the real SE/30.
 | M3 Main RAM | step 5 | the cases with injected RAM faults give their expected reports, per bank and SIMM. **Done 2026-11-21** ([docs/m3-ram/](m3-ram/)) |
 | M4 SCC and SCSI | two more tables for the register walk | the cases with injected bus faults give their expected reports. **Done 2026-11-21** ([docs/m4-scc-scsi/](m4-scc-scsi/)) |
 | M5 The rest | sound, SWIM, clock chip, ADB, FPU, video ROM | every line reads as expected in MAME, and what MAME cannot model is on the list for the real SE/30. **Done 2026-11-21** ([docs/m5-rest/](m5-rest/)) |
-| M6 Passes | repeated passes, the long RAM test | a fault injected in one pass only is caught and stays on the screen |
+| M6 Passes | repeated passes, the long RAM test | a fault injected in one pass only is caught and stays on the screen. **Done 2026-11-21** ([docs/m6-passes/](m6-passes/)) |
 | M7 Real SE/30 | `make simm`, checked against the known-good set; then the runs, working through "For the real SE/30" | every line ends in ✓ on the healthy SE/30, and a removed SIMM is reported at its socket |
 
 ## Not in scope
@@ -335,11 +357,11 @@ M1 to M6 are done in MAME. M7 holds every run on the real SE/30.
 9. Which registers of each chip hold a written value (SCSI, SWIM, sound). From the datasheets. **Answered in M4 and M5 (2026-11-21)** for MAME (the SCSI chip's from its manual; the SWIM's setup register and the sound chip's RAM and volume from MAME and ASCTester); the real chips: open points 23, 24.
 10. A public-domain 8×8 font, with the box characters of the frame. **Answered in M1 (2026-11-21):** unscii-8 by viznut, `font/README.md`.
 11. For M1: where the frame's bottom edge sits (under the last line, or at the bottom of the screen), and what the report does when it is longer than the 40 rows inside the frame. **Half answered in M1 (2026-11-21):** the frame fills the screen, with the summary on the last row inside it. A report longer than the frame cannot happen before main RAM: decided in M3. **Answered in M3 (2026-11-21):** caps per test, and past row 38 the line `and more not shown`.
-12. For M6: whether video RAM is retested in the later passes, one cell at a time with its value put back.
+12. For M6: whether video RAM is retested in the later passes, one cell at a time with its value put back. **Answered in M6 (2026-11-21):** its data and address lines, in every pass from the second, each byte put back; its cells at power on only.
 13. For M7: how the chip files reach the computer with the flasher, and how the screen comes back to the agent. A phone photo can be read.
 14. Which video RAM chip holds which data bit: from the schematic. **Answered (2026-11-21):** UC7 D24-D27, UC6 D28-D31; video RAM is 8 bits wide on the real board, not 32 as in MAME.
 15. The 68030's reset state, USP and MSP, from the MC68030 User's Manual by page (docs/m1-hello/HELLO_DESIGN.md §2, unverified fact 3). MAME implements them; a healthy board never exercises USP and MSP.
-16. The 6522's registers after reset (DDRA, DDRB, ACR, PCR, IER at 0), from the R6522 datasheet by page: the register line check takes them as its reference.
+16. The 6522's registers after reset (DDRA, DDRB, ACR, PCR, IER at 0), from the R6522 datasheet by page: the register line check takes them as its reference. From the second pass (M6) it meets DDRA `$10` (VIA1) and `$C0` (VIA2), IER `$87`, the rest put back by their tests: none equals its references (docs/m6-passes/PASSES_DESIGN.md, 5.2).
 17. The VIAs' real addresses and bus lanes (`$50F0 0000`, 8-bit ports on D24-D31), from the Guide to the Macintosh Family Hardware and the MC68030 User's Manual (dynamic bus sizing).
 18. Where bank B starts on the real glue: 4 × the SIMM size (Guide p.167, inferred) or as MAME. The ROM probes; a run checks the sizes it finds.
 19. What an empty bank B, or space past the RAM, gives on the real board: a floating value, a mirror, or a bus error (Guide p.193 and p.135 differ). All three read as empty.

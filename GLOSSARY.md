@@ -20,6 +20,22 @@ _Avoid_: test, burn
 One round of the tests that repeat until power off. The screen counts them.
 _Avoid_: loop, cycle, iteration
 
+**Cell test**:
+The long RAM test: every cell of main RAM written and read back, going up the addresses and back down, with two patterns. It runs in slices between the passes and is reported under Main RAM.
+_Avoid_: memory test, march (on the screen)
+
+**RAM pass**:
+One round of the cell test over all of main RAM. It spreads over several passes and has its own count, on the RAM zone's line, apart from the title's PASS.
+_Avoid_: RAM loop, memory pass
+
+**Slice**:
+The part of the cell test run after one pass: 4 MB, in four parts of 1 MB that alternate between the two banks. A word for the docs.
+_Avoid_: chunk, block
+
+**Came and went**:
+Said of a fault seen in some passes and not in others. Its line keeps the cross and says how often it failed.
+_Avoid_: intermittent (on the screen), flaky
+
 **Frame**:
 The border of box characters around the report.
 _Avoid_: border, box
