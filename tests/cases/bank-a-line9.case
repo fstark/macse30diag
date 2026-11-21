@@ -10,7 +10,7 @@ fault: ram_alias(0, 0x3FFFFF, 9)
 ║ VIA2 UK11         registers, interrupt, clock 783 kHz      ✓ ║
 ║ Main RAM          SIMM3+4: 4 x 1MB   SIMM1+2: 4 x 1MB      × ║
 ║   SIMM3+4: address line 9 has no effect                      ║
-║ SCC UG12          registers                                ✓ ║
+║ SCC UG12          registers, interrupt, clock 3.68 MHz     ✓ ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

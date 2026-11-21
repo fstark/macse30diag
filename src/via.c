@@ -45,7 +45,7 @@ const struct chip via2_chip __attribute__((aligned(4))) = VIA_TABLE("VIA2", "UK1
 /* The timers' clock (design 5.4). LOOP_N turns of busy_loop give about
    VIA_TICKS counts in MAME; the board's count is checked against it, +-25%. */
 #define LOOP_N      20000
-#define VIA_TICKS   8011
+#define VIA_TICKS   8025
 const uint32_t via_ticks = VIA_TICKS;
 
 /* The VIA clock in kHz, from a count over the loop: VIA_TICKS is 783.36 kHz
@@ -58,7 +58,7 @@ uint32_t via_khz(uint32_t t)
 
 /* A 16-bit counter: high, low, high again; if the high byte moved, the low
    byte again, with the second high. */
-static uint32_t counter(const struct chip *c, unsigned lo, unsigned hi)
+uint32_t via_counter(const struct chip *c, unsigned lo, unsigned hi)
 {
     uint8_t h1 = *chip_reg(c, hi);
     uint8_t l = *chip_reg(c, lo);
@@ -78,8 +78,8 @@ static void time_one(const struct chip *c, struct result *r)
     *chip_reg(c, 8) = 0xFF;
     *chip_reg(c, 9) = 0xFF;
     busy_loop(LOOP_N);
-    r->t1 = 0xFFFF - counter(c, 4, 5);
-    r->t2 = 0xFFFF - counter(c, 8, 9);
+    r->t1 = 0xFFFF - via_counter(c, 4, 5);
+    r->t2 = 0xFFFF - via_counter(c, 8, 9);
 }
 
 static uint32_t diff(uint32_t a, uint32_t b)

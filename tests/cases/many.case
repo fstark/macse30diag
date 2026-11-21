@@ -13,8 +13,8 @@ fault: via_silent(2, 0)
 ║   not tested: timers, interrupt                              ║
 ║ VIA2 UK11         no answer                                × ║
 ║ Main RAM          not tested: needs VIA1 and VIA2          – ║
-║ SCC UG12          registers                                ✓ ║
-║                                                              ║
+║ SCC UG12          registers, interrupt, loopback           ✓ ║
+║   not tested: clock, needs VIA1                              ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

@@ -9,7 +9,7 @@ fault: via_silent(2, 0)
 ║ VIA1 UK12         registers, interrupt, clock 783 kHz      ✓ ║
 ║ VIA2 UK11         no answer                                × ║
 ║ Main RAM          not tested: needs VIA2                   – ║
-║ SCC UG12          registers                                ✓ ║
+║ SCC UG12          registers, interrupt, clock 3.68 MHz     ✓ ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

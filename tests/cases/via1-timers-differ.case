@@ -6,11 +6,11 @@ fault: via_high_add(1, 9, -16)
 ║ CPU and ROM       code is running                          ✓ ║
 ║ ROM checksum      {STORED}                                 ✓ ║
 ║ Video RAM         64K in UC6, UC7                          ✓ ║
-║ VIA1 UK12         registers, interrupt, clock 1184 kHz     × ║
-║   timer 1 at 784 kHz, timer 2 at 1184 kHz                    ║
+║ VIA1 UK12         registers, interrupt, clock 1183 kHz     × ║
+║   timer 1 at 783 kHz, timer 2 at 1183 kHz                    ║
 ║ VIA2 UK11         registers, interrupt, clock 783 kHz      ✓ ║
 ║ Main RAM          SIMM3+4: 4 x 1MB   SIMM1+2: 4 x 1MB      ✓ ║
-║ SCC UG12          registers                                ✓ ║
+║ SCC UG12          registers, interrupt, clock 3.68 MHz     ✓ ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

@@ -7,7 +7,7 @@ Spec: [SCC_SCSI.md](SCC_SCSI.md)
 |-------|-------------|--------|
 | 1 | One walk for every chip: access through rd/wr; bench faults for the SCC and SCSI | Done 2026-11-21 |
 | 2 | The serial chip: reset, registers, its line | Done 2026-11-21 |
-| 3 | The serial chip: clock, interrupt, loopback | |
+| 3 | The serial chip: clock, interrupt, loopback | Done 2026-11-21 |
 | 4 | The SCSI chip: registers and bus lines | |
 | 5 | Docs, for the real SE/30, and the picture | |
 
@@ -29,6 +29,14 @@ Test gate:  `make test`
 - `walk_evidence` writes `not tested: data lines` alone when a chip has nothing else to leave untested (the SCC in this phase).
 - `scc_reset` is called at the start of `c_main`, before the VIA tests.
 - 44 cases pass (42 + `scc-stuck`, `scc-silent`).
+
+**Phase 3** (2026-11-21):
+
+- MAME's loopback, clock and interrupt all worked at the first execution: the clock reads `3.68 MHz` (MAME's timer runs at 501 Hz), the three new cases give their rows, and the VIA1-failed cases show `registers, interrupt, loopback ✓` and `not tested: clock, needs VIA1`.
+- **The waits are counted in reads of the chip's status** (2 000 for a tick or the interrupt, 10 000 for a loopback byte), not in VIA1 time: only the clock needs VIA1, as the review asked.
+- **`VIA_TICKS` recalibrated to 8 025** (from 8 011): sharing the VIA's counter reader with `scc.c` (`via_counter`, no longer inlined) moved MAME's count over the loop by 14. The design defines `VIA_TICKS` as MAME's own count; the clean screen reads 783 kHz again. Two derived values moved by 1 kHz: `via1-timers-differ` and `via2-rate` read 1183 kHz (was 1184), and timer 1 783 kHz (was 784). The count is read from MAME's memory (`r1.t2`), not guessed.
+- **Time**: the report ends at 0.970 s of emulated time (0.915 s before): the serial tests take about 55 ms. `SECONDS` stays 2.
+- 47 cases pass.
 
 ---
 
@@ -110,7 +118,7 @@ Every case: title `SE/30 DIAG 0.4` (`report.S`). Nothing else changes.
 
 ### Fence
 
-- [ ] `make test` passes, 48 cases
+- [ ] `make test` passes, 47 cases
 - [ ] Commit: `"m4: phase 3 — the serial chip's clock, interrupt and loopback"`
 
 ---

@@ -19,6 +19,7 @@ void c_main(int rom_fault)
     faults += chip_report(&via2_chip, &r2);
     ram_test(&r1, &r2, &rr);
     faults += ram_report(&rr);
+    scc_via1 = &r1;
     walk(&scc_chip, &rs);
     scc_chip.extra(&scc_chip, &rs);
     faults += chip_report(&scc_chip, &rs);

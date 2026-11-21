@@ -78,6 +78,8 @@ struct result {
     uint32_t other;              /* the other count the timer line quotes */
     const char *other_name;      /* the other VIA, for WHY_OTHER_VIA */
     uint8_t  irq_why, irq_level; /* which interrupt line, and the level seen */
+    uint32_t clock100;           /* the SCC's clock, in 100 Hz units; 0 when not measured */
+    uint8_t  clock_why, loop_why, loop_sent, loop_got;   /* the SCC's findings */
 };
 
 enum { WHY_T1_STOPPED = 1, WHY_DISAGREE = 2, WHY_RATE = 4, WHY_OTHER_VIA = 8 };
@@ -99,11 +101,13 @@ extern const struct chip via1_chip, via2_chip;
 
 /* scc.c, scsi.c */
 extern const struct chip scc_chip;
+extern const struct result *scc_via1;    /* VIA1's result: is its timer 2 usable */
 void scc_reset(void);
 extern const uint32_t via_ticks;     /* MAME's count per loop: the rate's reference */
 uint32_t via_khz(uint32_t t);        /* that count as the VIA clock, in kHz */
 void via_timers(const struct chip *a, struct result *ra, const struct chip *b, struct result *rb);
 void via_interrupt(const struct chip *c, struct result *r);
+uint32_t via_counter(const struct chip *c, unsigned lo, unsigned hi);   /* a 16-bit timer */
 
 /* ram.c: step 5. See docs/m3-ram/RAM_DESIGN.md, sections 4 to 6. */
 struct bank {

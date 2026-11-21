@@ -11,8 +11,8 @@ fault: via_alias(1, 0)
 ║   not tested: data lines, timers, interrupt                  ║
 ║ VIA2 UK11         registers, interrupt, clock 783 kHz      ✓ ║
 ║ Main RAM          not tested: needs VIA1                   – ║
-║ SCC UG12          registers                                ✓ ║
-║                                                              ║
+║ SCC UG12          registers, interrupt, loopback           ✓ ║
+║   not tested: clock, needs VIA1                              ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

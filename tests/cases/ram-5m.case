@@ -9,7 +9,7 @@ ram: 5M
 ║ VIA1 UK12         registers, interrupt, clock 783 kHz      ✓ ║
 ║ VIA2 UK11         registers, interrupt, clock 783 kHz      ✓ ║
 ║ Main RAM          SIMM3+4: 4 x 1MB   SIMM1+2: 4 x 256K     ✓ ║
-║ SCC UG12          registers                                ✓ ║
+║ SCC UG12          registers, interrupt, clock 3.68 MHz     ✓ ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

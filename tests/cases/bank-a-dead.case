@@ -14,7 +14,7 @@ fault: ram_dead(0, 0x3FFFFF, 3, 0)
 ║ Main RAM          SIMM3+4: none                            × ║
 ║   SIMM3+4: no SIMM answers                                   ║
 ║   not tested: SIMM1+2                                        ║
-║ SCC UG12          registers                                ✓ ║
+║ SCC UG12          registers, interrupt, clock 3.68 MHz     ✓ ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║
