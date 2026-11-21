@@ -12,8 +12,8 @@ fault: ram_follow(0, 0x3FFFFF, 14, 2)
 ║   SIMM3A data bit 2 and SIMM3B data bit 6 move together      ║
 ║ SCC UG12          registers, interrupt, clock 3.68 MHz     ✓ ║
 ║ SCSI UI12         registers, bus lines                     ✓ ║
-║                                                              ║
-║                                                              ║
+║ Sound UE10        memory, interrupt, sample rate 22.3 kHz  ✓ ║
+║   tone played: if none was heard, check UB10, UB11, J11      ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

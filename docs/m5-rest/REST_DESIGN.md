@@ -68,7 +68,7 @@ MAME citations are tag `mame0289`: `macii.cpp` is `src/mame/apple/macii.cpp`, `a
 **Unverified facts**, each with its check:
 
 1. **The real ASC's RAM reads back in mode 0, and `$806` keeps bits 5-7** (ASCTester README, github.com/dougg3/ASCTester: `$EE` reads `$E0`); its state at power on; the start flags dropped by one read of `$804` (`asc.cpp:647-654`). *Check*: M7, the sound line on the healthy board.
-2. **The real sample rate is 22.25 kHz**, from the same master clock as VIA1 (so the measure does not depend on the oscillator). *Check*: M7, the sound line reads `22.25 kHz`.
+2. **The real sample rate is 22.25 kHz**, from the same master clock as VIA1 (so the measure does not depend on the oscillator). *Check*: M7, the sound line reads `22.3 kHz`.
 3. **The tone is heard, at a moderate level (volume `$60`), with no click.** *Check*: M7, by ear.
 4. **The SWIM's status bits 0-5 read the mode, and its newer mode reads its setup register at 13.** *Check*: M7, the SWIM line on the healthy board.
 5. **The drive's "installed" sense on the real board**: J8 with its drive reads 0, J6 with nothing plugged reads 1 (a pull-up). *Check*: M7, a board with an internal drive and nothing on J6.
@@ -204,12 +204,12 @@ interrupt and rate (address lines passed):
           write $80 to $000, $200 times              | the count was $1FE or less: at most $3FE after
           wait for $804 bit 0 (at most 60 000 reads)                                 -> no: RATE_NO_SAMPLE
           c2 = VIA1 T2; d = (c1 - c2) mod 2^16
-          rate in 10 Hz units = (512 x 78 336 + d / 2) / d   (rounded: 18 017 and 18 018 both give 2226)
+          rate in 10 Hz units = (512 x 78 336 + d / 2) / d   (rounded; shown to 100 Hz, design 6)
           wait for the FIFO to drain: 30 ms (VIA1 T2, and at most 60 000 reads of $800); $801 = 0
           outside +-5% of 22.25 kHz (21.14 to 23.36): RATE_OFF
 ```
 
-- The 512 samples between two half-empty points are exact whatever the speed of the writes: the measure needs no calibration (measured: 18 017 VIA counts, `22.26 kHz`).
+- The 512 samples between two half-empty points are exact whatever the speed of the writes: the measure needs no calibration (measured: 18 014 to 18 025 VIA counts from run to run, 22.25 to 22.27 kHz, shown `22.3 kHz`).
 - VIA2's flag is only looked at, never enabled: the CPU stays masked. VIA2 not usable: `not tested: interrupt, needs VIA2`. VIA1 not usable: the waits are counted in reads, the rate is not measured, `not tested: sample rate, needs VIA1`.
 - **The tone** (`tone` set and every test above passed): `$801 = 0`, `$806 = $60` (volume 3 of 7), `$807 = 0`, `$802 = $02` (stereo), `$803 = $80` (clears the FIFO on the real chip), read `$804`, `$801 = 1`. A square wave: 11 bytes of `$C0`, 11 of `$40` (1 012 Hz), each byte to `$000` and then to `$400`, both FIFOs in step. Fill `$3FE` pairs, read `$804` once (the start flags), then 13 times: wait for `$804 & $05` (at most 60 000 reads), write `$200` pairs: 345 ms. Then two blocks of `$200` pairs of `$80`, each after a half-empty point, a 30 ms wait, and `$801 = 0`, `$806 = 0`, `$802 = 0`. (One silent block is not enough: MAME then replays a stale byte.)
 - Never touched: `$E00` (MAME raises the interrupt there), `$1000`-`$1FFF`. A FIFO is never filled past `$3FE`: the real chip's "full" interrupt is not understood (`asc.cpp:71-72`).
@@ -338,11 +338,11 @@ Rows follow SCSI. Columns as before; the verdict at column 59. `pin_evidence(pos
 
 | Line | When |
 |---|---|
-| `Sound UE10        memory, interrupt, sample rate 22.26 kHz ✓` | all passed (MAME; the board reads `22.25`) |
-| `Sound UE10        memory, interrupt, sample rate 22.26 kHz ×` | a fault, rate measured |
+| `Sound UE10        memory, interrupt, sample rate 22.3 kHz  ✓` | all passed (MAME and the board). Shown to 100 Hz: MAME's 22 257 Hz is 2 Hz from the 22.255 boundary of a 10 Hz display, and the measure moves by a few VIA counts from run to run (phase 2) |
+| `Sound UE10        memory, interrupt, sample rate 22.3 kHz  ×` | a fault, rate measured |
 | `Sound UE10        memory, interrupt, sample rate           ×` | a fault, rate not measured |
 | `Sound UE10        memory, interrupt                        ✓` | rate not tested (needs VIA1) |
-| `Sound UE10        memory, sample rate 22.26 kHz            ✓` | interrupt not tested (needs VIA2) |
+| `Sound UE10        memory, sample rate 22.3 kHz             ✓` | interrupt not tested (needs VIA2) |
 | `Sound UE10        memory                                   ✓` | neither (both VIAs unusable: `many`), with both `not tested` lines |
 | `Sound UE10        no answer                                ×` | no answer |
 | `  UE10 pin 17 (D29): reads 0 whatever is written` | (`reads 1`, `does not follow writes`) |
@@ -352,7 +352,7 @@ Rows follow SCSI. Columns as before; the verdict at column 59. `pin_evidence(pos
 | `  not tested: interrupt, sample rate` | an address line failed |
 | `  interrupt never arrives: UE10 pin 13 to UK11 pin 19 (CB1)` | the half-empty point with no VIA2 flag (VIA2 CB1 pin 19: Schematic 5/10) |
 | `  plays no sample: check its clock, UE10 pin 14 (C16M)` | no half-empty point; then `  not tested: interrupt, sample rate` |
-| `  sample rate 25.10 kHz, expected 22.25 kHz` | outside ±5% |
+| `  sample rate 25.1 kHz, expected 22.3 kHz` | outside ±5% |
 | `  not tested: sample rate, needs VIA1` / `  not tested: interrupt, needs VIA2` | |
 | `  tone played: if none was heard, check UB10, UB11, J11` | the tone was played |
 
@@ -479,7 +479,7 @@ Rule 4 (SPEC.md, as changed): nothing written to a floppy (no LSTRB, no write mo
 
 | Case | Faults | Shows |
 |---|---|---|
-| `clean` | none | 11 `Sound UE10        memory, interrupt, sample rate 22.26 kHz ✓`, `  tone played: if none was heard, check UB10, UB11, J11`, `SWIM UJ11         registers, drives on J8 and J6           ✓`, `Clock chip UK4    1 Hz, seconds, 2026-11-21 14:05          ✓`, `ADB UL11          controller, keyboard, mouse              ✓`, `FPU UI5           registers, arithmetic                    ✓`, `Video ROM UK6     checksum {VCRC}                          ✓` |
+| `clean` | none | 11 `Sound UE10        memory, interrupt, sample rate 22.3 kHz  ✓`, `  tone played: if none was heard, check UB10, UB11, J11`, `SWIM UJ11         registers, drives on J8 and J6           ✓`, `Clock chip UK4    1 Hz, seconds, 2026-11-21 14:05          ✓`, `ADB UL11          controller, keyboard, mouse              ✓`, `FPU UI5           registers, arithmetic                    ✓`, `Video ROM UK6     checksum {VCRC}                          ✓` |
 | `sound-d29` | `asc_stuck(5, 0)` | Sound × `memory, interrupt, sample rate`; `UE10 pin 17 (D29): reads 0 whatever is written`; `not tested: address lines, interrupt, sample rate` |
 | `sound-a5` | `asc_alias(5)` | Sound ×; `UE10 pin 2 (A5) has no effect`; `not tested: interrupt, sample rate` |
 | `sound-silent` | `asc_silent(0xFF)` | `Sound UE10        no answer ×` |
@@ -501,7 +501,7 @@ Rule 4 (SPEC.md, as changed): nothing written to a floppy (no LSTRB, no write mo
 | `vrom-cell` | `vrom_flip(0x100, 2)` | Video ROM × `checksum {VCRC_RD}`; `checksum {VCRC_RD}, stored {VCRC}: UK6 is damaged` |
 | `vrom-silent` | `vrom_silent(0)` | `Video ROM UK6     no answer ×` |
 | `vrom-real` | `vrom: real` | `Video ROM UK6     checksum 4F71FF1A ✓` |
-| earlier cases | as before | title 0.5; the six lines of `clean` after their last row (not the video RAM cases nor `exception`). Where VIA1 cannot be used (`via1-stuck-0`, `via1-invert`, `via1-rs0`, `many`): Sound `memory, interrupt` with `not tested: sample rate, needs VIA1`; SWIM `registers` with `not tested: drives, needs VIA1`; Clock chip and ADB `not tested: needs VIA1 –`. Where VIA2 cannot be used (`via2-*` that fail its lines): Sound `memory, sample rate 22.26 kHz` with `not tested: interrupt, needs VIA2`. In `many` (neither VIA): Sound `memory` with both `not tested` lines |
+| earlier cases | as before | title 0.5; the six lines of `clean` after their last row (not the video RAM cases nor `exception`). Where VIA1 cannot be used (`via1-stuck-0`, `via1-invert`, `via1-rs0`, `many`): Sound `memory, interrupt` with `not tested: sample rate, needs VIA1`; SWIM `registers` with `not tested: drives, needs VIA1`; Clock chip and ADB `not tested: needs VIA1 –`. Where VIA2 cannot be used (`via2-*` that fail its lines): Sound `memory, sample rate 22.3 kHz` with `not tested: interrupt, needs VIA2`. In `many` (neither VIA): Sound `memory` with both `not tested` lines |
 
 **Not injected, and why**:
 
@@ -516,7 +516,7 @@ Rule 4 (SPEC.md, as changed): nothing written to a floppy (no LSTRB, no write mo
 |---|---|---|
 | The tone (unverified fact 3) | Listen at power on, with the speaker, then headphones on J1. | A short beep, no click: as designed. Nothing: UB10, UB11, the speaker. A click: soften the start. |
 | The sound chip's memory and registers (fact 1) | The sound line on the healthy board. | ✓: as designed. A pin line on the healthy board: the real ASC keeps less than MAME's; change the test. |
-| The sample rate (fact 2) | The sound line. | `22.25 kHz`: as the Guide. `22.05`: the chip runs from Y3. |
+| The sample rate (fact 2) | The sound line. | `22.3 kHz`: as the Guide (22.255 kHz). `22.1`: the chip runs from Y3 (22.05 kHz). |
 | The SWIM's registers (fact 4) | The SWIM line. | ✓: as designed. A line fault on the healthy board: the real chip's status or setup differs. |
 | The drives (facts 5, 6) | A board with its internal drive, nothing on J6, a disk in the drive. | `drive on J8, none on J6`, no sound from the drive, the disk unchanged: as designed. `drives on J8 and J6`: J6's sense has no pull-up; "no drive" cannot be trusted there. |
 | The clock chip (fact 7) | The clock line. | The right date and time: as designed. A date in 2040 or 1904 on a board whose clock is set: the edge is wrong. |

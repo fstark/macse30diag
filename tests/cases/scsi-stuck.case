@@ -13,8 +13,8 @@ fault: scsi_stuck(5, 1)
 ║ SCSI UI12         registers, bus lines                     × ║
 ║   data bit 5 reads 1 whatever is written                     ║
 ║   not tested: bus lines                                      ║
-║                                                              ║
-║                                                              ║
+║ Sound UE10        memory, interrupt, sample rate 22.3 kHz  ✓ ║
+║   tone played: if none was heard, check UB10, UB11, J11      ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

@@ -171,6 +171,33 @@ function via_high_add(v, reg, d)
     end)
 end
 
+-- From M5 (docs/m5-rest/REST_DESIGN.md, section 9): faults on one VIA
+-- register only. via_stuck and via_invert hit every register, which would
+-- also break the timers and the clock chip.
+
+-- The bits of mask in register reg read 0 (a flag that never comes).
+function via_hide(v, reg, mask)
+    via_change(v, function(a, b)
+        if via_reg(a) == reg then return b & ~mask else return b end
+    end)
+end
+
+-- One bit of register reg forced to x (a port pin stuck).
+function via_force(v, reg, bit, x)
+    local m = 1 << bit
+    via_change(v, function(a, b)
+        if via_reg(a) ~= reg then return b end
+        if x ~= 0 then return b | m else return b & ~m end
+    end)
+end
+
+-- Register reg reads xor x.
+function via_xor(v, reg, x)
+    via_change(v, function(a, b)
+        if via_reg(a) == reg then return b ~ x else return b end
+    end)
+end
+
 -- A write of from to register reg becomes a write of to. A tap cannot drop a
 -- write, only change it (luaengine_mem.cpp:287-291).
 function via_write(v, reg, from, to)
@@ -317,6 +344,42 @@ function scsi_short(reg, abit, reg2, bbit)
         local v = guarded_read(SCSI + theirreg * 0x10)
         if (v >> theirs) & 1 ~= 0 then return b | (1 << mine) end
         return b
+    end)
+end
+
+-- The sound chip, from M5 (docs/m5-rest/REST_DESIGN.md, section 9): RAM at
+-- +0x000-0x7FF, registers from +0x800, a byte per address (macii.cpp:905).
+-- A read tap changes the data only: the chip still sees the read (a read of
+-- 0x804 still clears its status).
+local ASC = 0x50F14000
+
+function asc_stuck(bit, x)
+    local m = 1 << bit
+    chip_change("asc", ASC, 0x808, function(a, mask, b)
+        if x ~= 0 then return b | m else return b & ~m end
+    end)
+end
+
+function asc_silent(x)
+    chip_change("asc", ASC, 0x808, function(a, mask, b) return x end)
+end
+
+-- RAM address line `line` with no effect on reads: a cell with that bit set
+-- reads the one without.
+function asc_alias(line)
+    local bit = 1 << line
+    chip_change("asc_ram", ASC, 0x800, function(a, mask, b)
+        local addr = byte_addr(a, mask)
+        if (addr - ASC) & bit == 0 then return b end
+        return guarded_read(addr - bit)
+    end)
+end
+
+-- The chip plays no sample: its status never shows a FIFO event. (The
+-- interrupt still comes in MAME; the test waits on the status first.)
+function asc_stopped()
+    chip_change("asc_status", ASC + 0x804, 4, function(a, mask, b)
+        if byte_addr(a, mask) == ASC + 0x804 then return b & 0xF0 else return b end
     end)
 end
 

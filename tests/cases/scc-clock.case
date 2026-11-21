@@ -12,8 +12,8 @@ fault: scc_write(0, 0x1C, 0x18)
 ║ SCC UG12          registers, interrupt, clock 4.28 MHz     × ║
 ║   clock 4.28 MHz, expected 3.67 MHz                          ║
 ║ SCSI UI12         registers, bus lines                     ✓ ║
-║                                                              ║
-║                                                              ║
+║ Sound UE10        memory, interrupt, sample rate 22.3 kHz  ✓ ║
+║   tone played: if none was heard, check UB10, UB11, J11      ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

@@ -63,8 +63,9 @@ void report_line(const char *name, const char *found, const char *verdict)
     text_at(row, COLUMNS - len, verdict);
 }
 
-/* One evidence line about a chip pin: "UE10 pin 17 (D29): reads 0 whatever
-   is written" (docs/m5-rest/REST_DESIGN.md, section 6). */
+/* One evidence line about a chip pin: "UE10 pin 17 (D29)" then what, which
+   carries its own separator: ": reads 0 whatever is written", " has no
+   effect" (docs/m5-rest/REST_DESIGN.md, section 6). */
 void pin_evidence(const char *pos, uint8_t pin, const char *signal, const char *what)
 {
     char line[COLUMNS + 1], *p;
@@ -74,7 +75,7 @@ void pin_evidence(const char *pos, uint8_t pin, const char *signal, const char *
     p = put_dec(p, pin);
     p = put_str(p, " (");
     p = put_str(p, signal);
-    p = put_str(p, "): ");
+    p = put_str(p, ")");
     put_str(p, what);
     evidence(line);
 }

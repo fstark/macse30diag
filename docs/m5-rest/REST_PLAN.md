@@ -6,7 +6,7 @@ Spec: [REST.md](REST.md)
 | Phase | Description | Status |
 |-------|-------------|--------|
 | 1 | Harness: apple/, the stand-in video ROM, bench options, a probe that survives any exception, pin_evidence, title 0.5 | Done 2026-11-21 |
-| 2 | The sound chip: memory, registers, interrupt, sample rate, tone | |
+| 2 | The sound chip: memory, registers, interrupt, sample rate, tone | Done 2026-11-21 |
 | 3 | The SWIM and the drives | |
 | 4 | The clock chip | |
 | 5 | ADB | |
@@ -25,6 +25,13 @@ Test gate:  `make test`
 - The stand-in's checksum is `FD658565`; `tools/vrom.py --check apple/se30vrom.uk6` gives `4F71FF1A 4F71FF1A` (computed, stored).
 - `make test` takes about 17 s (`SECONDS = 4`, was 10 s at 2).
 - Without the firmware, `make test` stops with the design's message; `make roms` and `make run` still work with zeros.
+
+**Phase 2** (2026-11-21):
+
+- The five sound cases passed at their first execution.
+- **The sample rate is shown to 100 Hz** (`22.3 kHz`), not 10 Hz: the first full run gave `22.25` in two cases and `22.26` in the others. MAME's 22 257 Hz is 2 Hz from the 22.255 boundary, and the count between two half-empty points moves by a few VIA counts with the polling (VIA2's flag is not read when VIA2 cannot be used). At 100 Hz the boundaries (22.25, 22.35) are 13 counts away. The design is updated.
+- `pin_evidence` takes its separator from the caller (`": reads 0 …"`, `" has no effect"`): the address lines have no colon.
+- 58 cases pass.
 
 ---
 
@@ -78,7 +85,7 @@ Every case: title `SE/30 DIAG 0.5`, nothing else. If the real ADB firmware, now 
 
 ### 2.1 — `src/sound.c`
 
-`sound_test` and `sound_report`, design 5.2 and the sound table of section 6. Pin tables `ue10_data[8] = {22, 21, 20, 19, 18, 17, 16, 15}`, `ue10_addr[12] = {41, 42, 43, 44, 1, 2, 3, 4, 7, 8, 9, 10}`; signal names `D24`-`D31`, `A0`-`A11`. The pair search as `walk.c`'s. The sample rate shown to 10 Hz (`22.26`). The tone with `tone` set. `struct sound_result` and the prototypes in `diag.h`; `CSRCS` gains `src/sound.c`.
+`sound_test` and `sound_report`, design 5.2 and the sound table of section 6. Pin tables `ue10_data[8] = {22, 21, 20, 19, 18, 17, 16, 15}`, `ue10_addr[12] = {41, 42, 43, 44, 1, 2, 3, 4, 7, 8, 9, 10}`; signal names `D24`-`D31`, `A0`-`A11`. The pair search as `walk.c`'s. The sample rate shown to 100 Hz (`22.3`). The tone with `tone` set. `struct sound_result` and the prototypes in `diag.h`; `CSRCS` gains `src/sound.c`.
 
 ### 2.2 — `src/main.c`
 

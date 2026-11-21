@@ -11,8 +11,8 @@ fault: scsi_silent(0)
 ║ Main RAM          SIMM3+4: 4 x 1MB   SIMM1+2: 4 x 1MB      ✓ ║
 ║ SCC UG12          registers, interrupt, clock 3.68 MHz     ✓ ║
 ║ SCSI UI12         no answer                                × ║
-║                                                              ║
-║                                                              ║
+║ Sound UE10        memory, interrupt, sample rate 22.3 kHz  ✓ ║
+║   tone played: if none was heard, check UB10, UB11, J11      ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

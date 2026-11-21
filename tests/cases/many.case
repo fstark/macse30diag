@@ -16,10 +16,10 @@ fault: via_silent(2, 0)
 ║ SCC UG12          registers, interrupt, loopback           ✓ ║
 ║   not tested: clock, needs VIA1                              ║
 ║ SCSI UI12         registers, bus lines                     ✓ ║
-║                                                              ║
-║                                                              ║
-║                                                              ║
-║                                                              ║
+║ Sound UE10        memory                                   ✓ ║
+║   not tested: interrupt, needs VIA2                          ║
+║   not tested: sample rate, needs VIA1                        ║
+║   tone played: if none was heard, check UB10, UB11, J11      ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

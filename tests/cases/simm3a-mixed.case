@@ -14,8 +14,8 @@ fault: ram_stuck(0, 0x3FFFFF, 7, 1)
 ║   SIMM3A: data bits 1, 5, 7 fail                             ║
 ║ SCC UG12          registers, interrupt, clock 3.68 MHz     ✓ ║
 ║ SCSI UI12         registers, bus lines                     ✓ ║
-║                                                              ║
-║                                                              ║
+║ Sound UE10        memory, interrupt, sample rate 22.3 kHz  ✓ ║
+║   tone played: if none was heard, check UB10, UB11, J11      ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

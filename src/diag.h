@@ -135,6 +135,20 @@ struct ram_result {
 void ram_test(const struct result *via1, const struct result *via2, struct ram_result *r);
 int  ram_report(const struct ram_result *r);      /* draws; 1 if a fault */
 
+/* sound.c: the sound chip (UE10). See docs/m5-rest/REST_DESIGN.md, 5.2. */
+struct sound_result {
+    uint8_t  flags;              /* NO_ANSWER, LINES_FAIL, DATA_FAIL, TIMERS_FAIL, IRQ_FAIL */
+    uint8_t  via1, via2;         /* each could be used */
+    uint8_t  zero, one, pair;    /* data bits, as struct result */
+    uint16_t lines_bad;          /* bit k: A<k> has no effect */
+    uint8_t  irq_why;            /* IRQ_NEVER */
+    uint8_t  rate_why;           /* sound.c */
+    uint32_t rate10;             /* the sample rate in 10 Hz units; 0 when not measured */
+    uint8_t  toned;              /* the tone was played */
+};
+void sound_test(const struct result *via1, const struct result *via2, int tone, struct sound_result *r);
+int  sound_report(const struct sound_result *r);       /* draws; 1 if a fault */
+
 /* lib.c: GCC may call these even in a freestanding build. */
 void *memset(void *d, int c, unsigned long n);
 void *memcpy(void *d, const void *s, unsigned long n);

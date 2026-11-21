@@ -4,6 +4,7 @@
 
 static struct result r1, r2, rs, rz;
 static struct ram_result rr;
+static struct sound_result snd;
 
 void c_main(int rom_fault)
 {
@@ -26,6 +27,8 @@ void c_main(int rom_fault)
     walk(&scsi_chip, &rz);
     scsi_chip.extra(&scsi_chip, &rz);
     faults += chip_report(&scsi_chip, &rz);
+    sound_test(&r1, &r2, 1, &snd);         /* the tone: on the first pass (every pass until M6) */
+    faults += sound_report(&snd);
     summary(faults);
     stop();
 }
