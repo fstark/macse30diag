@@ -7,7 +7,7 @@ Spec: [VIAS.md](VIAS.md)
 |-------|-------------|--------|
 | 1 | C runtime: workspace, vectors, exception handler, C summary | Done 2026-11-21 |
 | 2 | The register walk: answer, register lines, data lines | Done 2026-11-21 |
-| 3 | VIA timers and their clock | |
+| 3 | VIA timers and their clock | Done 2026-11-21 |
 | 4 | VIA interrupts, the exception case, the whole report | |
 | 5 | Docs, for the real SE/30, and the picture | |
 
@@ -32,6 +32,14 @@ Test gate:  `make test`
 - The bench's VIA read faults put the changed byte on every lane; `via_write` changes only the lane `mem_mask` selects.
 - The probes' variables and the handlers' (`probe_sp`, `irq_count`, `probe_active`, `irq_levels`) are in `crt.S`'s `.bss`.
 - `probe_write8` ends its write with a `nop`, so that a bus error on the write comes while `probe_active` is set (the 68030 may go on while a write is pending).
+
+**Phase 3** (2026-11-21):
+
+- **Calibration**: 16 384 turns gave `t2` = 6 565; `LOOP_N` is 20 000, which gives E1 = 8 011, E2 = 8 011, T1 (VIA1's `t1`) = 8 013. `VIA_TICKS` = 8 011.
+- **Time**: the report now ends at 0.907 s of emulated time (0.885 s in M1): the two loops and the C code take about 22 ms. `SECONDS` stays 2.
+- `struct result` gains `other_name`, the other VIA's name for `timer counts N per loop, VIA2 counts M`; the timer lines are chosen by flags `WHY_*` in `timer_why`.
+- When both timers of a VIA stop, both `does not count` lines are printed (the design's first-failing rule would print only timer 1's, and then test the interrupt with a stopped timer 2).
+- All 24 cases passed: the 4 new ones and the 20 earlier ones in their phase 3 form.
 
 ---
 

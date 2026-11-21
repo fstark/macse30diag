@@ -104,8 +104,7 @@ void walk(const struct chip *c, struct result *r)
 /* The chip's line and its evidence lines. */
 int chip_report(const struct chip *c, const struct result *r)
 {
-    char line[64], *p;
-    const char *found = "registers";
+    char line[64], found[40], *p;
     const char *verdict = "OK";
     unsigned n;
 
@@ -113,8 +112,12 @@ int chip_report(const struct chip *c, const struct result *r)
         verdict = "NO ANSWER";
     else if (r->flags)
         verdict = "FAIL";
-    if (r->flags)
-        found = "registers, timers, interrupt";
+    if (r->t2 >= 16) {
+        p = put_str(found, "registers, timer ");
+        put_dec(p, r->t2);
+    } else {
+        put_str(found, "registers, timers, interrupt");
+    }
     report_line(c->name, found, verdict);
     if (r->flags & NO_ANSWER)
         return 1;
@@ -166,6 +169,36 @@ int chip_report(const struct chip *c, const struct result *r)
     }
     if (r->flags & DATA_FAIL)
         evidence("not tested: timers, interrupt");
+
+    if (r->timer_why & WHY_T1_STOPPED)
+        evidence("timer 1 does not count");
+    if (r->flags & T2_STOPPED)
+        evidence("timer 2 does not count");
+    if (r->timer_why & WHY_DISAGREE) {
+        p = put_str(line, "timer 1 counts ");
+        p = put_dec(p, r->t1);
+        p = put_str(p, ", timer 2 counts ");
+        put_dec(p, r->t2);
+        evidence(line);
+    }
+    if (r->timer_why & WHY_RATE) {
+        p = put_str(line, "timer counts ");
+        p = put_dec(p, r->t2);
+        p = put_str(p, " per loop, expected about ");
+        put_dec(p, via_ticks);
+        evidence(line);
+    }
+    if (r->timer_why & WHY_OTHER_VIA) {
+        p = put_str(line, "timer counts ");
+        p = put_dec(p, r->t2);
+        p = put_str(p, " per loop, ");
+        p = put_str(p, r->other_name);
+        p = put_str(p, " counts ");
+        put_dec(p, r->other);
+        evidence(line);
+    }
+    if (r->flags & T2_STOPPED)
+        evidence("not tested: interrupt");
 
     return r->flags != 0;
 }

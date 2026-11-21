@@ -9,7 +9,7 @@ fault: via_stuck(1, 5, 0)
 ║ VIA1              registers, timers, interrupt          FAIL ║
 ║   data bit 5 reads 0 whatever is written                     ║
 ║   not tested: timers, interrupt                              ║
-║ VIA2              registers                               OK ║
+║ VIA2              registers, timer 8011                   OK ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

@@ -51,10 +51,13 @@ struct result {
     uint8_t  zero, one;          /* data bits read 0 / 1 whatever is written */
     uint8_t  pair;               /* bit 7: a pair; bits 0-2 and 3-5: its bits */
     uint32_t t1, t2;             /* counts over the loop; 0 when not measured */
-    uint8_t  timer_why;          /* which timer line, section 6 */
+    uint8_t  timer_why;          /* which timer line: enum below */
     uint32_t other;              /* the other count the timer line quotes */
+    const char *other_name;      /* the other VIA, for WHY_OTHER_VIA */
     uint8_t  irq_why, irq_level; /* which interrupt line, and the level seen */
 };
+
+enum { WHY_T1_STOPPED = 1, WHY_DISAGREE = 2, WHY_RATE = 4, WHY_OTHER_VIA = 8 };
 
 static inline volatile uint8_t *chip_reg(const struct chip *c, unsigned n)
 {
@@ -66,6 +69,8 @@ int  chip_report(const struct chip *c, const struct result *r);  /* draws; 1 if 
 
 /* via.c */
 extern const struct chip via1_chip, via2_chip;
+extern const uint32_t via_ticks;     /* MAME's count per loop: the rate's reference */
+void via_timers(const struct chip *a, struct result *ra, const struct chip *b, struct result *rb);
 
 /* lib.c: GCC may call these even in a freestanding build. */
 void *memset(void *d, int c, unsigned long n);

@@ -9,7 +9,7 @@ fault: via_alias(1, 0)
 ║ VIA1              registers, timers, interrupt          FAIL ║
 ║   register line RS0 has no effect                            ║
 ║   not tested: data lines, timers, interrupt                  ║
-║ VIA2              registers                               OK ║
+║ VIA2              registers, timer 8011                   OK ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

@@ -6,7 +6,7 @@ fault: via_follow(2, 6, 2)
 ║ CPU and ROM       code is running                         OK ║
 ║ ROM checksum      {STORED}                                OK ║
 ║ Video RAM         64K                                     OK ║
-║ VIA1              registers                               OK ║
+║ VIA1              registers, timer 8011                   OK ║
 ║ VIA2              registers, timers, interrupt          FAIL ║
 ║   data bits 2 and 6 move together                            ║
 ║   not tested: timers, interrupt                              ║

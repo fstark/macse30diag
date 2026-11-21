@@ -25,3 +25,81 @@ static void via_extra(const struct chip *c, struct result *r)
 
 const struct chip via1_chip __attribute__((aligned(4))) = VIA_TABLE("VIA1", 0x50F00000, 1);
 const struct chip via2_chip __attribute__((aligned(4))) = VIA_TABLE("VIA2", 0x50F02000, 2);
+
+/* The timers' clock (design 5.4). LOOP_N turns of busy_loop give about
+   VIA_TICKS counts in MAME; the board's count is checked against it, +-25%. */
+#define LOOP_N      20000
+#define VIA_TICKS   8011
+const uint32_t via_ticks = VIA_TICKS;
+
+/* A 16-bit counter: high, low, high again; if the high byte moved, the low
+   byte again, with the second high. */
+static uint32_t counter(const struct chip *c, unsigned lo, unsigned hi)
+{
+    uint8_t h1 = *chip_reg(c, hi);
+    uint8_t l = *chip_reg(c, lo);
+    uint8_t h2 = *chip_reg(c, hi);
+
+    if (h1 != h2)
+        l = *chip_reg(c, lo);
+    return (uint32_t)(h2 << 8 | l);
+}
+
+/* One VIA on its own: both timers from 0xFFFF, the loop, both read. T1 is
+   one-shot and ACR is 0, so PB7 is not driven. */
+static void time_one(const struct chip *c, struct result *r)
+{
+    *chip_reg(c, 4) = 0xFF;
+    *chip_reg(c, 5) = 0xFF;
+    *chip_reg(c, 8) = 0xFF;
+    *chip_reg(c, 9) = 0xFF;
+    busy_loop(LOOP_N);
+    r->t1 = 0xFFFF - counter(c, 4, 5);
+    r->t2 = 0xFFFF - counter(c, 8, 9);
+}
+
+static uint32_t diff(uint32_t a, uint32_t b)
+{
+    return a > b ? a - b : b - a;
+}
+
+/* The checks on one VIA's counts; 0 when they pass. */
+static void check_one(struct result *r)
+{
+    if (r->t1 < 16)
+        r->timer_why |= WHY_T1_STOPPED;
+    if (r->t2 < 16)
+        r->flags |= T2_STOPPED;
+    if (r->timer_why || (r->flags & T2_STOPPED))
+        ;
+    else if (diff(r->t1, r->t2) > r->t2 / 64)
+        r->timer_why = WHY_DISAGREE;
+    else if (r->t2 < VIA_TICKS * 3 / 4 || r->t2 > VIA_TICKS * 5 / 4)
+        r->timer_why = WHY_RATE;
+    if (r->timer_why || (r->flags & T2_STOPPED))
+        r->flags |= TIMERS_FAIL;
+}
+
+void via_timers(const struct chip *a, struct result *ra, const struct chip *b, struct result *rb)
+{
+    int ta = !ra->flags, tb = !rb->flags;
+
+    if (ta)
+        time_one(a, ra);
+    if (tb)
+        time_one(b, rb);
+    if (ta)
+        check_one(ra);
+    if (tb)
+        check_one(rb);
+    /* Both count the same clock: their counts must agree too. */
+    if (ta && tb && !ra->flags && !rb->flags && diff(ra->t2, rb->t2) > ra->t2 / 64) {
+        ra->timer_why = rb->timer_why = WHY_OTHER_VIA;
+        ra->flags |= TIMERS_FAIL;
+        rb->flags |= TIMERS_FAIL;
+        ra->other = rb->t2;
+        ra->other_name = b->name;
+        rb->other = ra->t2;
+        rb->other_name = a->name;
+    }
+}
