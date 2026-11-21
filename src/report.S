@@ -2,6 +2,7 @@
 | See docs/m1-hello/HELLO_DESIGN.md, section 6.
 |
 | report is level 0: start ends with bra report, and report ends in halt.
+| It calls level-1 routines only, so the repeated lines are macros.
 
 #include "hw.inc"
 #include "regs.inc"
@@ -11,66 +12,241 @@
         lea     TEXT0+\row*ROWSTRIDE+2+\col,CUR
 .endm
 
-| The columns inside the frame: the name, what was found, the verdict.
+.macro TEXT label
+        lea     \label,%a0
+        CALL1   draw_text
+.endm
+
+.macro COLUMN col
+        moveq   #\col,%d0
+        CALL1   column
+.endm
+
+| The columns inside the frame: what was found, the verdict.
 #define COL_FOUND       18
 #define COL_OK          58
 #define COL_FAIL        56
+
+| Z clear when video RAM has a fault: a line, the data pair or a bad cell.
+.macro VRAM_FAULT
+        move.l  VR_ZERO,%d0
+        or.l    VR_ONE,%d0
+        or.l    VR_ADDR,%d0
+        or.l    VR_MISC,%d0
+.endm
+
+| LOOP: bits 0-7 the bit or line number, bits 16-23 the lines of the group.
+.macro LINES_TO reg
+        move.l  LOOP,\reg
+        swap    \reg
+        and.l   #0xFF,\reg
+.endm
+
+| One kind of data bit line, for the bits n that match: kind 0 VR_ZERO only,
+| 1 VR_ONE only, 2 both but not a bit of the data pair.
+.macro DATA_BITS kind, suffix
+        and.l   #0xFFFFFF00,LOOP
+.Lnext\@:
+        move.l  LOOP,%d0
+        and.l   #0xFF,%d0
+        .if \kind == 0
+        btst    %d0,VR_ZERO
+        beq     .Lskip\@
+        btst    %d0,VR_ONE
+        bne     .Lskip\@
+        .elseif \kind == 1
+        btst    %d0,VR_ONE
+        beq     .Lskip\@
+        btst    %d0,VR_ZERO
+        bne     .Lskip\@
+        .else
+        btst    %d0,VR_ZERO
+        beq     .Lskip\@
+        btst    %d0,VR_ONE
+        beq     .Lskip\@
+        btst    #15,VR_MISC
+        beq     .Lcount\@
+        move.l  VR_MISC,%d1
+        and.l   #0x1F,%d1
+        cmp.l   %d0,%d1
+        beq     .Lskip\@
+        move.l  VR_MISC,%d1
+        lsr.l   #8,%d1
+        and.l   #0x1F,%d1
+        cmp.l   %d0,%d1
+        beq     .Lskip\@
+        .endif
+.Lcount\@:
+        add.l   #0x10000,LOOP
+        LINES_TO %d1
+        cmp.l   #8,%d1
+        bhi     .Lskip\@
+        CALL1   newline
+        TEXT    s_data_bit
+        move.l  LOOP,%d1
+        and.l   #0xFF,%d1
+        CALL1   draw_dec
+        TEXT    \suffix
+.Lskip\@:
+        addq.b  #1,LOOP
+        cmp.b   #32,LOOP
+        bne     .Lnext\@
+.endm
+
+| "  and K more ...", when more than 8 lines of the group matched.
+.macro MORE suffix
+        LINES_TO %d1
+        cmp.l   #8,%d1
+        bls     .Lnone\@
+        CALL1   newline
+        TEXT    s_and
+        LINES_TO %d1
+        subq.l  #8,%d1
+        CALL1   draw_dec
+        TEXT    \suffix
+.Lnone\@:
+.endm
 
         .text
         .globl  report
 report:
         CALL1   clear
         CALL1   frame
-        lea     s_title,%a0
-        CALL1   draw_text
+        TEXT    s_title
 
-        | The summary, row 40.
+        | The summary, row 40: drawn while CRC_READ is still there.
         AT      40, 0
-        lea     s_no_fault,%a0
+        moveq   #0,%d1
         cmp.l   CRC_STORED,CRC_READ
         beq     1f
+        addq.l  #1,%d1
+1:      VRAM_FAULT
+        beq     2f
+        addq.l  #1,%d1
+2:      lea     s_no_fault,%a0
+        tst.l   %d1
+        beq     3f
         lea     s_1_fault,%a0
-1:      CALL1   draw_text
-        lea     s_no_more,%a0
-        CALL1   draw_text
+        cmp.l   #1,%d1
+        beq     3f
+        lea     s_2_faults,%a0
+3:      CALL1   draw_text
+        VRAM_FAULT
+        beq     4f
+        TEXT    s_stops
+        bra     5f
+4:      TEXT    s_no_more
+5:
 
         | Step 1, row 3: if this shows, the code runs.
         AT      3, 0
-        lea     s_cpu,%a0
-        CALL1   draw_text
-        moveq   #COL_FOUND,%d0
-        CALL1   column
-        lea     s_running,%a0
-        CALL1   draw_text
-        moveq   #COL_OK,%d0
-        CALL1   column
-        lea     s_ok,%a0
-        CALL1   draw_text
+        TEXT    s_cpu
+        COLUMN  COL_FOUND
+        TEXT    s_running
+        COLUMN  COL_OK
+        TEXT    s_ok
 
-        | Step 2, row 4: the CRC read, and the one stored when they differ.
+        | Step 2, row 4.
         AT      4, 0
-        lea     s_rom,%a0
-        CALL1   draw_text
-        moveq   #COL_FOUND,%d0
-        CALL1   column
+        TEXT    s_rom
+        COLUMN  COL_FOUND
         move.l  CRC_READ,%d1
         CALL1   draw_hex
         cmp.l   CRC_STORED,CRC_READ
         bne     1f
-        moveq   #COL_OK,%d0
-        CALL1   column
-        lea     s_ok,%a0
-        CALL1   draw_text
-        bra     halt
-1:      lea     s_expected,%a0
-        CALL1   draw_text
+        COLUMN  COL_OK
+        TEXT    s_ok
+        bra     2f
+1:      TEXT    s_expected
         move.l  CRC_STORED,%d1
         CALL1   draw_hex
-        moveq   #COL_FAIL,%d0
-        CALL1   column
-        lea     s_fail,%a0
-        CALL1   draw_text
+        COLUMN  COL_FAIL
+        TEXT    s_fail
+2:
+        | From here on, %d7 is LOOP.
+
+        | Step 3, row 5, and its evidence lines.
+        AT      5, 0
+        TEXT    s_vram
+        COLUMN  COL_FOUND
+        TEXT    s_64k
+        VRAM_FAULT
+        bne     1f
+        COLUMN  COL_OK
+        TEXT    s_ok
         bra     halt
+1:      COLUMN  COL_FAIL
+        TEXT    s_fail
+
+        | The data lines.
+        btst    #15,VR_MISC
+        beq     1f
+        CALL1   newline
+        TEXT    s_data_bits
+        move.l  VR_MISC,%d1
+        and.l   #0x1F,%d1
+        CALL1   draw_dec
+        TEXT    s_and_mid
+        move.l  VR_MISC,%d1
+        lsr.l   #8,%d1
+        and.l   #0x1F,%d1
+        CALL1   draw_dec
+        TEXT    s_together
+1:      moveq   #0,LOOP
+        DATA_BITS 0, s_reads_0
+        DATA_BITS 1, s_reads_1
+        DATA_BITS 2, s_no_follow
+        MORE    s_more_bits
+
+        | The address lines.
+        btst    #31,VR_ADDR
+        beq     1f
+        CALL1   newline
+        TEXT    s_addr_lines
+        move.l  VR_ADDR,%d1
+        swap    %d1
+        and.l   #0xF,%d1
+        CALL1   draw_dec
+        TEXT    s_and_mid
+        move.l  VR_ADDR,%d1
+        swap    %d1
+        lsr.l   #4,%d1
+        and.l   #0xF,%d1
+        CALL1   draw_dec
+        TEXT    s_together
+1:      moveq   #0,LOOP
+2:      move.l  LOOP,%d0
+        and.l   #0xFF,%d0
+        btst    %d0,VR_ADDR
+        beq     3f
+        add.l   #0x10000,LOOP
+        LINES_TO %d1
+        cmp.l   #8,%d1
+        bhi     3f
+        CALL1   newline
+        TEXT    s_addr_line
+        move.l  LOOP,%d1
+        and.l   #0xFF,%d1
+        CALL1   draw_dec
+        TEXT    s_no_effect
+3:      addq.b  #1,LOOP
+        cmp.b   #16,LOOP
+        bne     2b
+        MORE    s_more_lines
+
+        | A line failed: the cells were not tested.
+        move.l  VR_MISC,%d0
+        and.l   #0x8000,%d0
+        or.l    VR_ZERO,%d0
+        or.l    VR_ONE,%d0
+        or.l    VR_ADDR,%d0
+        beq     1f
+        CALL1   newline
+        TEXT    s_not_tested
+        bra     halt
+
+        | No bad cell yet: the cells come in phase 5.
+1:      bra     halt
 
         .section .rodata
 s_title:        .asciz  "SE/30 DIAG 0.1"
@@ -78,8 +254,26 @@ s_cpu:          .asciz  "CPU and ROM"
 s_running:      .asciz  "code is running"
 s_rom:          .asciz  "ROM checksum"
 s_expected:     .asciz  ", expected "
+s_vram:         .asciz  "Video RAM"
+s_64k:          .asciz  "64K"
 s_ok:           .asciz  "OK"
 s_fail:         .asciz  "FAIL"
+s_data_bits:    .asciz  "  data bits "
+s_data_bit:     .asciz  "  data bit "
+s_and_mid:      .asciz  " and "
+s_together:     .asciz  " move together"
+s_reads_0:      .asciz  " reads 0 whatever is written"
+s_reads_1:      .asciz  " reads 1 whatever is written"
+s_no_follow:    .asciz  " does not follow writes"
+s_and:          .asciz  "  and "
+s_more_bits:    .asciz  " more data bits fail"
+s_addr_lines:   .asciz  "  address lines "
+s_addr_line:    .asciz  "  address line "
+s_no_effect:    .asciz  " has no effect"
+s_more_lines:   .asciz  " more address lines fail"
+s_not_tested:   .asciz  "  cells not tested: a data or address line failed"
 s_no_fault:     .asciz  "No fault."
 s_1_fault:      .asciz  "1 fault."
+s_2_faults:     .asciz  "2 faults."
 s_no_more:      .asciz  " Nothing more is tested in this version."
+s_stops:        .asciz  " The report stops here: later tests need video RAM."

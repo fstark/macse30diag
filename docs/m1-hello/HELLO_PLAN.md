@@ -8,7 +8,7 @@ Spec: [HELLO.md](HELLO.md)
 | 1 | Build, ROM set, MAME headless | Done 2026-11-21 |
 | 2 | Text, the bench, the clean case | Done 2026-11-21 |
 | 3 | ROM checksum | Done 2026-11-21 |
-| 4 | Video RAM data and address lines | |
+| 4 | Video RAM data and address lines | Done 2026-11-21 |
 | 5 | Video RAM cells | |
 | 6 | Docs, for the real SE/30, and the picture | |
 
@@ -49,6 +49,13 @@ Test gate:  `make test`
 
 - `crc32` takes 0.586 s of emulated time. It was measured as the time of the first write to video RAM, which `clear` makes right after it, by a throwaway write tap. The design's estimate was about 0.5 s.
 - Both cases passed at their first execution.
+
+**Phase 4** (2026-11-21):
+
+- All ten cases passed at their first execution. A deliberately wrong expectation (bit 6 for bit 5) was checked to fail with a readable diff, and the picture of `vram-many-bits` was looked at.
+- **Time**: the first video RAM write is at 0.586 s and the last at 0.611 s of emulated time (clean case, measured with a throwaway write tap). `SECONDS` is 2: twice 0.611 rounded up, which is also the minimum. `make test` takes 7 s of wall time for the ten cases.
+- `report.S` uses macros for the lines drawn many times (`DATA_BITS`, `MORE`, `TEXT`, `COLUMN`, `VRAM_FAULT`): `report` is level 0 and cannot call a level-1 routine of its own.
+- `vram_cells` stays out of `vram.S` until phase 5.
 
 ---
 

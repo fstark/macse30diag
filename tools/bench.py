@@ -25,7 +25,7 @@ import crc  # noqa: E402
 import screen  # noqa: E402
 
 # Emulated seconds before the snapshot: twice the time to the summary.
-SECONDS = 3
+SECONDS = 2
 
 MAME = os.environ.get("MAME", "mame")
 IMAGE = os.path.join(ROOT, "build", "macse30diag.rom")

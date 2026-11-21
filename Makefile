@@ -19,7 +19,7 @@ B       := build
 IMAGE   := $(B)/macse30diag.rom
 ROMDIR  := $(B)/roms/macse30
 
-SRCS    := src/start.S src/crc.S src/text.S src/report.S
+SRCS    := src/start.S src/crc.S src/vram.S src/text.S src/report.S
 GEN     := $(B)/font.S $(B)/crc_table.S
 OBJS    := $(SRCS:src/%.S=$(B)/%.o) $(GEN:$(B)/%.S=$(B)/%.o)
 INCS    := $(wildcard src/*.inc)

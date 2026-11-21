@@ -1,0 +1,44 @@
+fault: vram_follow(3, 9)
+---
+╔══════════════════════════════════════════════════════════════╗
+║ SE/30 DIAG 0.1                                               ║
+╟──────────────────────────────────────────────────────────────╢
+║ CPU and ROM       code is running                         OK ║
+║ ROM checksum      {STORED}                                OK ║
+║ Video RAM         64K                                   FAIL ║
+║   data bits 3 and 9 move together                            ║
+║   cells not tested: a data or address line failed            ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+╟──────────────────────────────────────────────────────────────╢
+║ 1 fault. The report stops here: later tests need video RAM.  ║
+╚══════════════════════════════════════════════════════════════╝

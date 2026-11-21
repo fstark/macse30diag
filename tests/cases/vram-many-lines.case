@@ -1,0 +1,44 @@
+fault: vram_alias({2, 3, 4, 5, 6, 7, 8, 9, 10, 11})
+---
+╔══════════════════════════════════════════════════════════════╗
+║ SE/30 DIAG 0.1                                               ║
+╟──────────────────────────────────────────────────────────────╢
+║ CPU and ROM       code is running                         OK ║
+║ ROM checksum      {STORED}                                OK ║
+║ Video RAM         64K                                   FAIL ║
+║   address line 2 has no effect                               ║
+║   address line 3 has no effect                               ║
+║   address line 4 has no effect                               ║
+║   address line 5 has no effect                               ║
+║   address line 6 has no effect                               ║
+║   address line 7 has no effect                               ║
+║   address line 8 has no effect                               ║
+║   address line 9 has no effect                               ║
+║   and 2 more address lines fail                              ║
+║   cells not tested: a data or address line failed            ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+╟──────────────────────────────────────────────────────────────╢
+║ 1 fault. The report stops here: later tests need video RAM.  ║
+╚══════════════════════════════════════════════════════════════╝
