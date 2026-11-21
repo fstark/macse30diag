@@ -6,8 +6,8 @@ fault: ram_stuck(0, 0x3FFFFF, 5, 0)
 ║ CPU and ROM       code is running                         OK ║
 ║ ROM checksum      {STORED}                                OK ║
 ║ Video RAM         64K                                     OK ║
-║ VIA1              registers, interrupt, timer 8011        OK ║
-║ VIA2              registers, interrupt, timer 8011        OK ║
+║ VIA1              registers, interrupt, clock 783 kHz     OK ║
+║ VIA2              registers, interrupt, clock 783 kHz     OK ║
 ║ Main RAM          SIMM3+4: 4 x 1MB   SIMM1+2: 4 x 1MB   FAIL ║
 ║   SIMM3A: data bit 5 reads 0 whatever is written             ║
 ║                                                              ║

@@ -25,6 +25,14 @@ const struct chip via2_chip __attribute__((aligned(4))) = VIA_TABLE("VIA2", 0x50
 #define VIA_TICKS   8011
 const uint32_t via_ticks = VIA_TICKS;
 
+/* The VIA clock in kHz, from a count over the loop: VIA_TICKS is 783.36 kHz
+   (C7M/10, macii.cpp:1002). What the screen shows: a count means nothing to
+   someone with the board in front of them. */
+uint32_t via_khz(uint32_t t)
+{
+    return (t * 7834u / VIA_TICKS + 5) / 10;
+}
+
 /* A 16-bit counter: high, low, high again; if the high byte moved, the low
    byte again, with the second high. */
 static uint32_t counter(const struct chip *c, unsigned lo, unsigned hi)

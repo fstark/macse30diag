@@ -113,8 +113,9 @@ int chip_report(const struct chip *c, const struct result *r)
     else if (r->flags)
         verdict = "FAIL";
     if (r->t2 >= 16) {
-        p = put_str(found, "registers, interrupt, timer ");
-        put_dec(p, r->t2);
+        p = put_str(found, "registers, interrupt, clock ");
+        p = put_dec(p, via_khz(r->t2));
+        put_str(p, " kHz");
     } else {
         put_str(found, "registers, timers, interrupt");
     }
@@ -175,26 +176,29 @@ int chip_report(const struct chip *c, const struct result *r)
     if (r->flags & T2_STOPPED)
         evidence("timer 2 does not count");
     if (r->timer_why & WHY_DISAGREE) {
-        p = put_str(line, "timer 1 counts ");
-        p = put_dec(p, r->t1);
-        p = put_str(p, ", timer 2 counts ");
-        put_dec(p, r->t2);
+        p = put_str(line, "timer 1 at ");
+        p = put_dec(p, via_khz(r->t1));
+        p = put_str(p, " kHz, timer 2 at ");
+        p = put_dec(p, via_khz(r->t2));
+        put_str(p, " kHz");
         evidence(line);
     }
     if (r->timer_why & WHY_RATE) {
-        p = put_str(line, "timer counts ");
-        p = put_dec(p, r->t2);
-        p = put_str(p, " per loop, expected about ");
-        put_dec(p, via_ticks);
+        p = put_str(line, "clock ");
+        p = put_dec(p, via_khz(r->t2));
+        p = put_str(p, " kHz, expected ");
+        p = put_dec(p, via_khz(via_ticks));
+        put_str(p, " kHz");
         evidence(line);
     }
     if (r->timer_why & WHY_OTHER_VIA) {
-        p = put_str(line, "timer counts ");
-        p = put_dec(p, r->t2);
-        p = put_str(p, " per loop, ");
+        p = put_str(line, "clock ");
+        p = put_dec(p, via_khz(r->t2));
+        p = put_str(p, " kHz, ");
         p = put_str(p, r->other_name);
-        p = put_str(p, " counts ");
-        put_dec(p, r->other);
+        p = put_str(p, "'s ");
+        p = put_dec(p, via_khz(r->other));
+        put_str(p, " kHz");
         evidence(line);
     }
     if (r->flags & T2_STOPPED)

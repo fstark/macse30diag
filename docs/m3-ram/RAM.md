@@ -39,8 +39,8 @@ With no fault, 8 MB:
 ║ CPU and ROM       code is running                         OK ║
 ║ ROM checksum      3A7F19C2                                OK ║
 ║ Video RAM         64K                                     OK ║
-║ VIA1              registers, interrupt, timer 8011        OK ║
-║ VIA2              registers, interrupt, timer 8011        OK ║
+║ VIA1              registers, interrupt, clock 783 kHz     OK ║
+║ VIA2              registers, interrupt, clock 783 kHz     OK ║
 ║ Main RAM          SIMM3+4: 4 x 1MB   SIMM1+2: 4 x 1MB     OK ║
 ║                                                              ║
   ...

@@ -44,8 +44,8 @@ Decided by Fred ([docs/m2-vias/VIAS.md](m2-vias/VIAS.md)):
 
 - The register walk writes only the registers that drive no pin. Port direction and control registers are only read.
 - An 8-bit chip's bits and lines are named by the chip's own pins: `data bit 5` is the chip's D5, `register line RS2` its RS2.
-- A chip's timers are checked against a CPU busy loop (±25%, the count shown on the line, calibrated on the real SE/30 in M7), and two chips on the same clock against each other.
-- An exception nobody expected stops the ROM with `Stopped: exception N at XXXX XXXX` on the summary row. A bus error from a chip being probed is NO ANSWER.
+- A chip's timers are checked against a CPU busy loop (±25%, calibrated on the real SE/30 in M7), and two chips on the same clock against each other. **Changed 2026-11-21:** the line shows the chip's clock in kHz (`clock 783 kHz`), not the count, which meant nothing to someone at the board.
+- An exception nobody expected stops the ROM. **Changed 2026-11-21:** the summary row says `The ROM crashed (error N at XXXX XXXX): please report it.`, since it is the ROM's fault, not the board's. A bus error from a chip being probed is NO ANSWER.
 - The title carries the version, raised once per milestone.
 
 ## Decisions (2026-11-21, M3)
@@ -232,9 +232,9 @@ What only a run can settle. Each milestone adds its rows, and the last milestone
 | The video ROM's address, if the schematic does not settle it (open point 7) | The video ROM line. | Which of the two addresses answers. |
 | RAM faults made by hand: a removed SIMM, tape over one SIMM contact (to try) | The Main RAM line and its evidence lines. | The fault is reported at the socket that was touched, or the map of data bits to sockets (open point 5) is wrong. |
 | The VIAs' addresses (open point 17) | Both VIA lines. | NO ANSWER on the healthy board: the address is wrong. |
-| The busy loop's speed against MAME's | The count on each VIA line, against MAME's 8 011. | Inside ±25%: nothing to do. Outside: set `VIA_TICKS` (`src/via.c`) to the board's count; the bound stays. |
+| The busy loop's speed against MAME's | The clock on each VIA line: 783 kHz in MAME. | Within ±25% (590 to 980 kHz): nothing to do. Outside, on a healthy board: the CPU runs the loop at another speed than MAME; scale `VIA_TICKS` (`src/via.c`) by 783 / the kHz shown. |
 | Both VIAs on one clock | The two counts. | Equal within 1/64: as designed. Not: drop the comparison for this board. |
-| The VIA interrupt levels 1 and 2, and autovectors | The VIA lines, and the summary. | OK: as MAME. `arrives at level N`: the glue's levels differ. `Stopped: exception N` during the VIAs: the glue does not autovector. |
+| The VIA interrupt levels 1 and 2, and autovectors | The VIA lines, and the summary. | OK: as MAME. `arrives at level N`: the glue's levels differ. `The ROM crashed (error 25 or 26 …)` during the VIAs: the glue does not autovector. |
 | The SCC after power on | Any `arrives at level 4`. | The SCC, which has no reset pin, asks for an interrupt: M4 must quiet it before the VIA interrupt tests. |
 | The 6522 reset values (open point 16) | No `register line` evidence on the healthy board. | One: a register thought 0 at reset is not. |
 | Where bank B starts (open point 18) | The Main RAM line on a board with all eight sockets filled. | Both sizes right: the probing works on the real glue. SIMM1+2 wrong or empty: the glue puts that bank elsewhere. |

@@ -11,8 +11,8 @@ fault: ram_alias(0, 0x3FFFFF, 8)
 ║ CPU and ROM       code is running                         OK ║
 ║ ROM checksum      {STORED}                                OK ║
 ║ Video RAM         64K                                     OK ║
-║ VIA1              registers, interrupt, timer 8011        OK ║
-║ VIA2              registers, interrupt, timer 8011        OK ║
+║ VIA1              registers, interrupt, clock 783 kHz     OK ║
+║ VIA2              registers, interrupt, clock 783 kHz     OK ║
 ║ Main RAM          SIMM3+4: 4 x 1MB   SIMM1+2: 4 x 1MB   FAIL ║
 ║   SIMM3+4: address line 3 has no effect                      ║
 ║   SIMM3+4: address line 4 has no effect                      ║

@@ -326,7 +326,8 @@ s_2_faults:     .asciz  "2 faults."
 s_stops:        .asciz  " The report stops here: later tests need video RAM."
 
 | The exception handler of start.S.
-        .globl  s_stopped, s_at, s_blank
-s_stopped:      .asciz  "Stopped: exception "
+        .globl  s_stopped, s_at, s_report, s_blank
+s_stopped:      .asciz  "The ROM crashed (error "
 s_at:           .asciz  " at "
+s_report:       .asciz  "): please report it."
 s_blank:        .asciz  "                                                            "

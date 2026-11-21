@@ -56,8 +56,8 @@ exc_stubs:
         .endr
 
 | exception: an exception nobody expected; %d0.w the vector. The ROM stops,
-| with "Stopped: exception N" on the summary row, and " at XXXX XXXX", the
-| stacked PC, when SP is in the workspace's stack. It uses the M1 text
+| with "The ROM crashed (error N): please report it." on the summary row, and
+| " at XXXX XXXX", the stacked PC, after N when SP is in the workspace's stack. It uses the M1 text
 | routines, which need no stack, and keeps nothing.
         .globl  exception
 exception:
@@ -80,11 +80,13 @@ exception:
         move.l  %d3,%d1
         CALL1   draw_dec
         tst.l   %d5
-        beq     halt
+        beq     2f
         lea     s_at,%a0
         CALL1   draw_text
         move.l  %d4,%d1
         CALL1   draw_addr
+2:      lea     s_report,%a0
+        CALL1   draw_text
         bra     halt
 
 | irq: an interrupt at levels 1 to 6 (autovectors 25 to 30). It records the
