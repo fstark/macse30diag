@@ -16,7 +16,7 @@ fault: via_follow(2, 6, 2)
 ║ Sound UE10        memory, sample rate 22.3 kHz             ✓ ║
 ║   not tested: interrupt, needs VIA2                          ║
 ║   tone played: if none was heard, check UB10, UB11, J11      ║
-║                                                              ║
+║ SWIM UJ11         registers, drives on J8 and J6           ✓ ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

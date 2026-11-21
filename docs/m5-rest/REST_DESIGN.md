@@ -221,10 +221,11 @@ interrupt and rate (address lines passed):
 ```
          each read is status-like (bits 0-5 mostly 0) or $FF-like (mostly 1): a majority over bits 0-5,
          so one stuck data bit cannot flip it. In order, stopping at the first failure (the prototype's):
-answer:  L0: read D -> status-like, else NO ANSWER (a dead or silent chip; A0 stuck low reads C twice)
+answer:  L0: read D -> status-like, else NO ANSWER (a dead or silent chip; A0 stuck low reads C twice);
+         then read 8 once (the enable off: A2 stuck low turned D into 9)
 lines:   L1 (A0): read C -> $FF-like                  L2 (A1): read D, E -> status-like, C -> $FF-like
          L3 (A2): read D, 8 -> status-like, C -> $FF-like   L4 (A3): read D, 4 -> status-like, C -> $FF-like
-         a failure: that line has no effect; then read 8 once (enable off) and leave the chip alone
+         a later failure: that line has no effect; the chip is left alone (as the prototype)
 data 0-4 (IWM mode register): read D; for v in $01 $02 $04 $08 $10 $1E $1D $1B $17 $0F:
          write v to F, read E: bits 0-4 must read v      -> zero, one (bits 0-4); then F = $00, read E, read C
          a failure: reported; the newer mode and the drives are not tried

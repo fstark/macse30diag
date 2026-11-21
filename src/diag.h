@@ -149,6 +149,15 @@ struct sound_result {
 void sound_test(const struct result *via1, const struct result *via2, int tone, struct sound_result *r);
 int  sound_report(const struct sound_result *r);       /* draws; 1 if a fault */
 
+/* swim.c: the floppy controller (UJ11) and its drives. REST_DESIGN.md, 5.3. */
+struct swim_result {
+    struct result walk;          /* lines_bad (A0-A3), zero, one, pair, flags */
+    uint8_t why;                 /* 1: does not switch to its newer mode */
+    uint8_t drives;              /* bit 0: J8, bit 1: J6; 0xFF: not tested */
+};
+extern const struct chip swim_chip;
+void swim_test(const struct result *via1, struct swim_result *r);   /* then chip_report(&swim_chip, &r->walk) */
+
 /* lib.c: GCC may call these even in a freestanding build. */
 void *memset(void *d, int c, unsigned long n);
 void *memcpy(void *d, const void *s, unsigned long n);

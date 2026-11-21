@@ -14,7 +14,7 @@ fault: asc_alias(5)
 ║ Sound UE10        memory, interrupt, sample rate           × ║
 ║   UE10 pin 2 (A5) has no effect                              ║
 ║   not tested: interrupt, sample rate                         ║
-║                                                              ║
+║ SWIM UJ11         registers, drives on J8 and J6           ✓ ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

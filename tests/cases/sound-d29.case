@@ -14,7 +14,7 @@ fault: asc_stuck(5, 0)
 ║ Sound UE10        memory, interrupt, sample rate           × ║
 ║   UE10 pin 17 (D29): reads 0 whatever is written             ║
 ║   not tested: address lines, interrupt, sample rate          ║
-║                                                              ║
+║ SWIM UJ11         registers, drives on J8 and J6           ✓ ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

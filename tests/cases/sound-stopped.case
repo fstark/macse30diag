@@ -14,7 +14,7 @@ fault: asc_stopped()
 ║ Sound UE10        memory, interrupt, sample rate           × ║
 ║   plays no sample: check its clock, UE10 pin 14 (C16M)       ║
 ║   not tested: interrupt, sample rate                         ║
-║                                                              ║
+║ SWIM UJ11         registers, drives on J8 and J6           ✓ ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

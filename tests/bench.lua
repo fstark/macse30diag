@@ -383,6 +383,57 @@ function asc_stopped()
     end)
 end
 
+-- The SWIM, from M5: register n at + n * 0x200 (macii.cpp:393-412); a read
+-- gives the byte on both bytes of the word (macii.cpp:400).
+local SWIM, SWIM_SIZE = 0x50F16000, 0x2000
+
+function swim_stuck(bit, x)
+    local m = 1 << bit
+    chip_change("swim", SWIM, SWIM_SIZE, function(a, mask, b)
+        if x ~= 0 then return b | m else return b & ~m end
+    end)
+end
+
+function swim_silent(x)
+    chip_change("swim", SWIM, SWIM_SIZE, function(a, mask, b) return x end)
+end
+
+-- Register line `line` (the chip's A0-A3, the CPU's A9-A12) stuck high. In
+-- IWM mode every access flips a switch, so a re-read cannot fake it: the taps
+-- run a model of the IWM switches (Q6, Q7, mode, enable: swim1.cpp:147-165,
+-- 440-458, 583-589, 646-649) for the chip as the fault makes it, and every
+-- read returns what that chip would give. Valid in IWM mode with no drive
+-- selected, which is all the line checks reach: they stop at the first
+-- failure. From the prototype of 2026-11-21 (docs/m5-rest/REST_DESIGN.md,
+-- section 9).
+function swim_alias(line)
+    local bit = 1 << line
+    local s = { q6 = false, q7 = false, mode = 0, on = false }
+    local function access(n, data)
+        if n == 8 then s.on = s.on and (s.mode & 4) == 0
+        elseif n == 9 then s.on = true
+        elseif n == 0xC then s.q6 = false
+        elseif n == 0xD then s.q6 = true
+        elseif n == 0xE then s.q7 = false
+        elseif n == 0xF then s.q7 = true end
+        if s.q6 and s.q7 and (n & 1) == 1 and not s.on then s.mode = data end
+    end
+    tap(space():install_write_tap(SWIM, SWIM + SWIM_SIZE - 1, "bench_swim_alias_w",
+        function(offset, data, mask)
+            access(((offset >> 9) & 15) | bit, lane_byte(data, mask))
+        end))
+    tap(space():install_read_tap(SWIM, SWIM + SWIM_SIZE - 1, "bench_swim_alias_r",
+        function(offset, data, mask)
+            access(((offset >> 9) & 15) | bit, 0)
+            local v
+            if not s.q7 and not s.q6 then v = s.on and 0x00 or 0xFF
+            elseif not s.q7 and s.q6 then v = 0x80 | (s.mode & 0x1F) | (s.on and 0x20 or 0)
+            elseif s.q7 and not s.q6 then v = 0xBF
+            else v = 0xFF end
+            return all_lanes(v)
+        end))
+end
+
 -- Main RAM, from M3 (docs/m3-ram/RAM_DESIGN.md, section 9): the faults of
 -- one range share a tap, applied in the order called. lo and hi bound the
 -- addresses, bits are the CPU's (D0-D31 of the long), a lane is a byte of the

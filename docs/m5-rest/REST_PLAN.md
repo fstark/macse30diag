@@ -7,7 +7,7 @@ Spec: [REST.md](REST.md)
 |-------|-------------|--------|
 | 1 | Harness: apple/, the stand-in video ROM, bench options, a probe that survives any exception, pin_evidence, title 0.5 | Done 2026-11-21 |
 | 2 | The sound chip: memory, registers, interrupt, sample rate, tone | Done 2026-11-21 |
-| 3 | The SWIM and the drives | |
+| 3 | The SWIM and the drives | Done 2026-11-21 |
 | 4 | The clock chip | |
 | 5 | ADB | |
 | 6 | The FPU | |
@@ -32,6 +32,13 @@ Test gate:  `make test`
 - **The sample rate is shown to 100 Hz** (`22.3 kHz`), not 10 Hz: the first full run gave `22.25` in two cases and `22.26` in the others. MAME's 22 257 Hz is 2 Hz from the 22.255 boundary, and the count between two half-empty points moves by a few VIA counts with the polling (VIA2's flag is not read when VIA2 cannot be used). At 100 Hz the boundaries (22.25, 22.35) are 13 counts away. The design is updated.
 - `pin_evidence` takes its separator from the caller (`": reads 0 …"`, `" has no effect"`): the address lines have no colon.
 - 58 cases pass.
+
+**Phase 3** (2026-11-21):
+
+- The four SWIM cases passed at their first execution; the two drives read as there in every other case.
+- **The read of register 8 after a line failure follows the prototype**: only after L0 (the case where A2 stuck low enabled a drive), not after every failure as the design first said. The design is updated.
+- `swim_alias` is the prototype's model, the line stuck high; `swim_chip` has no `extra` (main calls `swim_test`, then `chip_report`).
+- 62 cases pass.
 
 ---
 
