@@ -24,6 +24,18 @@ _Avoid_: loop, cycle, iteration
 The border of box characters around the report.
 _Avoid_: border, box
 
+**Workspace**:
+The memory the ROM keeps for itself: its stack and its variables. It is in page 1 of video RAM, never in main RAM.
+_Avoid_: RAM, scratch memory
+
+**Register walk**:
+The one test that checks a chip through its registers: data lines, register lines, clock, interrupt. Each chip is an entry of its table.
+_Avoid_: chip test, register test
+
+**Register line**:
+One of a chip's register-select pins (RS0 to RS3 on a VIA), named as on the chip.
+_Avoid_: address line, when the chip's pin is meant
+
 **SIMM**:
 A RAM module of the SE/30. On the Mac's screen the word always has this meaning.
 _Avoid_: RAM stick, module
