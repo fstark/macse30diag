@@ -18,7 +18,7 @@ fault: swim_alias(2)
 ║   not tested: data lines, drives                             ║
 ║ Clock chip UK4    1 Hz, seconds, 2026-11-21 14:05          ✓ ║
 ║ ADB UL11          controller, keyboard, mouse              ✓ ║
-║                                                              ║
+║ FPU UI5           registers, arithmetic                    ✓ ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

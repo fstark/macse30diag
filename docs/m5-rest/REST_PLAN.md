@@ -10,7 +10,7 @@ Spec: [REST.md](REST.md)
 | 3 | The SWIM and the drives | Done 2026-11-21 |
 | 4 | The clock chip | Done 2026-11-21 |
 | 5 | ADB | Done 2026-11-21 |
-| 6 | The FPU | |
+| 6 | The FPU | Done 2026-11-21 |
 | 7 | The video ROM | |
 | 8 | Docs, for the real SE/30, and the picture | |
 
@@ -52,6 +52,12 @@ Test gate:  `make test`
 - The four ADB cases passed at their first execution; with the real firmware, the keyboard and the mouse answer in every other case.
 - A Talk whose command byte is not clocked out after the first (the keyboard's) counts as a reply cut short (garbled), not as `no answer`: the controller answered once already.
 - 69 cases pass.
+
+**Phase 6** (2026-11-21):
+
+- **The opposite value goes through FPSR, not FP7**: the first run failed the FPU line in a few cases, with pins reading wrong. An FMOVE to an FP register is an arithmetic instruction, and every one loads FPIAR with its own address (`m68kfpu.cpp:1488`; the real 68882 does the same: it is what FPIAR is for). A move to FPSR, a control register, puts the 32 bits on the bus and leaves FPIAR alone; FPSR is cleared before the computation. The design is updated.
+- `fpu.o` alone is assembled with `-Wa,-m68882` (a target-specific `ASFLAGS`).
+- 69 cases pass; MAME's FPU passes in every one.
 
 ---
 
@@ -193,7 +199,7 @@ New: `adb-dead`, `adb-no-keyboard`, `adb-garbled`, `adb-int-on`. Every other cas
 
 ### 6.1 — `src/fpu.S`
 
-`fpu_test(struct fpu_result *)`, design 5.6, under `probe_sp`/`probe_active` for the whole test, so any exception returns −1. It pushes nothing and uses only `%d0 %d1 %a0 %a1` and the result struct (design 5.6, "Registers"). The opposite value goes through FP7 between each FPIAR write and its read. Makefile: `SRCS` gains it; its rule adds `-Wa,-m68882`.
+`fpu_test(struct fpu_result *)`, design 5.6, under `probe_sp`/`probe_active` for the whole test, so any exception returns −1. It pushes nothing and uses only `%d0 %d1 %a0 %a1` and the result struct (design 5.6, "Registers"). The opposite value goes through FPSR between each FPIAR write and its read. Makefile: `SRCS` gains it; its rule adds `-Wa,-m68882`.
 
 ### 6.2 — `src/fpu.c`
 

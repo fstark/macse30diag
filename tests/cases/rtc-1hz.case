@@ -17,7 +17,7 @@ fault: via_hide(1, 13, 0x01)
 ║ Clock chip UK4    1 Hz, seconds, 2026-11-21 14:05          × ║
 ║   1 Hz never reaches VIA1: UK4 pin 1 to UK12 pin 43 (CA2)    ║
 ║ ADB UL11          controller, keyboard, mouse              ✓ ║
-║                                                              ║
+║ FPU UI5           registers, arithmetic                    ✓ ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

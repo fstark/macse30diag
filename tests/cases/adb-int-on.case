@@ -18,7 +18,7 @@ fault: via_force(1, 0, 3, 0)
 ║ ADB UL11          controller                               × ║
 ║   interrupt to VIA1 PB3 stays on                             ║
 ║   not tested: keyboard, mouse                                ║
-║                                                              ║
+║ FPU UI5           registers, arithmetic                    ✓ ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

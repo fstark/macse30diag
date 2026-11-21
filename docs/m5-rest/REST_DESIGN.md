@@ -300,10 +300,13 @@ garbled: a reply cut short, or with byte 1's reserved bits (7, 4) set, or byte 2
 
 ```
 probe:  probe_sp = SP; probe_active = 1; fmove.l %d0,%fpiar; probe_active = 0   | an exception: return -1
-walk:   for n in 0..31: v = 1<<n:  fmove.l v,%fpiar ; fmove.l ~v,%fp7 ; fmove.l %fpiar,%d1 -> zero
-                        v = ~(1<<n): the same                                     -> one
-        (the write to FP7 puts the opposite value on D0-D31 between the write and the read:
-         an open line then reads as the opposite, not as the value written)
+walk:   for n in 0..31: v = 1<<n:  fmove.l v,%fpiar ; fmove.l ~v,%fpsr ; fmove.l %fpiar,%d1 -> zero
+                        v = ~(1<<n): the same                                      -> one
+        then fmove.l #0,%fpsr
+        (the write to FPSR puts the opposite value on D0-D31 between the write and the read:
+         an open line then reads as the opposite, not as the value written. Not to an FP
+         register: every arithmetic instruction, FMOVE to FPn among them, loads FPIAR with
+         its own address, m68kfpu.cpp:1488)
         (the walk under probe_active too: an exception later is also -1)
 math:   fmove.l #3,%fp0 ; fmul.l #7,%fp0 ; fmove.l %fp0,product          | 21
         fmovecr #0,%fp1 ; fmul.l #10000,%fp1 ; fmove.l %fp1,pi10000       | 31416 (round to nearest)

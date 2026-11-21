@@ -17,7 +17,7 @@ fault: via_hide(1, 13, 0x04)
 ║ Clock chip UK4    1 Hz, seconds, 2026-11-21 14:05          ✓ ║
 ║ ADB UL11          no answer                                × ║
 ║   check UL11 and its lines to VIA1 UK12 (CB1, CB2)           ║
-║                                                              ║
+║ FPU UI5           registers, arithmetic                    ✓ ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

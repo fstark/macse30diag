@@ -8,6 +8,7 @@ static struct sound_result snd;
 static struct swim_result sw;
 static struct rtc_result rt;
 static struct adb_result ad;
+static struct fpu_result fp;
 
 void c_main(int rom_fault)
 {
@@ -38,6 +39,7 @@ void c_main(int rom_fault)
     faults += rtc_report(&rt);
     adb_test(&r1, &ad);
     faults += adb_report(&ad);
+    faults += fpu_report(fpu_test(&fp) == 0, &fp);
     summary(faults);
     stop();
 }

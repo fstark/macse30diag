@@ -19,7 +19,7 @@ fault: via_follow(2, 6, 2)
 ║ SWIM UJ11         registers, drives on J8 and J6           ✓ ║
 ║ Clock chip UK4    1 Hz, seconds, 2026-11-21 14:05          ✓ ║
 ║ ADB UL11          controller, keyboard, mouse              ✓ ║
-║                                                              ║
+║ FPU UI5           registers, arithmetic                    ✓ ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

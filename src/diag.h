@@ -178,6 +178,15 @@ struct adb_result {
 void adb_test(const struct result *via1, struct adb_result *r);
 int  adb_report(const struct adb_result *r);           /* draws; 1 if a fault */
 
+/* fpu.S, fpu.c: the FPU (UI5). REST_DESIGN.md, 5.6. */
+struct fpu_result {
+    uint32_t zero, one;          /* FPIAR bits that read 0 / 1 whatever is written */
+    int32_t  product;            /* 3 x 7, through FP0 */
+    int32_t  pi10000;            /* pi x 10000, rounded */
+};
+int  fpu_test(struct fpu_result *r);                   /* 0, or -1: the FPU does not answer */
+int  fpu_report(int answered, const struct fpu_result *r);   /* draws; 1 if a fault */
+
 /* lib.c: GCC may call these even in a freestanding build. */
 void *memset(void *d, int c, unsigned long n);
 void *memcpy(void *d, const void *s, unsigned long n);
