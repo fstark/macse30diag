@@ -5,7 +5,7 @@ Spec: [HELLO.md](HELLO.md)
 
 | Phase | Description | Status |
 |-------|-------------|--------|
-| 1 | Build, ROM set, MAME headless | |
+| 1 | Build, ROM set, MAME headless | Done 2026-11-21 |
 | 2 | Text, the bench, the clean case | |
 | 3 | ROM checksum | |
 | 4 | Video RAM data and address lines | |
@@ -17,7 +17,25 @@ Test gate:  `make test`
 
 ## Implementation notes
 
-(Filled in by the executor: where a phase differed from the plan, and why.)
+**Phase 1** (2026-11-21):
+
+- **Tools**, installed after Fred updated the Command Line Tools to 27.2: `m68k-elf-binutils` 2.47 and `m68k-elf-gcc` 16.2.0 built from source, `mame` 0.289 from a bottle. MAME is the tag the design cites.
+- **A third ROM file.** `mame macse30 -rompath build/roms -verifyroms` asks for three files, not two:
+  - `97221136.rom` and `se30vrom.uk6`: "INCORRECT CHECKSUM", as expected;
+  - `342s0440-b.bin` (1024 bytes): "NOT FOUND (adbmodem)". It is the firmware of the ADB modem's PIC1654S (`adbmodem.cpp:30-33`, mame0289), and a missing file is fatal: "Required files are missing, the machine cannot be run."
+
+  The Makefile writes it as 1024 zeros, or copies `$(ADBROM)` when set, as for the video ROM. It cannot disturb the 68030:
+  - the modem's reset output is not connected (`macii.cpp:1016-1021`);
+  - its interrupt only sets `m_adb_irq_pending` (`macii.cpp:149`), and M1 never lowers the interrupt mask;
+  - it drives VIA1 CB1 and CB2, which M1 never reads.
+
+  On the PIC, 0x000 is NOP. Design §2 ("ROM files") and §8 are corrected by this note. SPEC.md gets it in phase 6.
+- **Headless execution** (design §9 command, a throwaway script that snapshots at 1 s of emulated time): it ends by itself in 3 s of wall time. MAME prints the three "WRONG CHECKSUMS" and "WARNING: the machine might not run correctly", with no key wait. `screen:snapshot` returns nil and writes a 512×342 RGB PNG under `-video none`, so the PNG path stands and the PBM fallback is not needed. All 175 104 pixels are black: the image's code ran.
+- **`make run MAMEFLAGS="-str 3"`**: the window opens, "Average speed: 100.01% (2 seconds)", and MAME exits 0 by itself.
+- **Open points 1 and 2 of SPEC.md**:
+  - MAME accepts our image and zeros for the video ROM and the ADB modem ROM, with a warning and no key wait.
+  - The headless snapshot works.
+- `TEXT0` and `CRC_STORED` are written in `hw.inc` as plain numbers, with their formula in a comment: gas could read a parenthesised expression as an addressing mode.
 
 ---
 

@@ -1,0 +1,75 @@
+# macse30diag: the ROM image, the ROM set for MAME, the cases.
+# See docs/m1-hello/HELLO_DESIGN.md, section 8.
+
+CROSS   ?= m68k-elf-
+CC      := $(CROSS)gcc
+LD      := $(CROSS)ld
+OBJCOPY := $(CROSS)objcopy
+MAME    ?= mame
+PYTHON  ?= $(if $(wildcard venv/bin/python3),venv/bin/python3,python3)
+
+# Fallbacks for the two Apple ROMs MAME asks for but M1 never needs: paths to
+# Fred's own se30vrom.uk6 (video ROM) and 342s0440-b.bin (ADB modem firmware).
+VROM     ?=
+ADBROM   ?=
+# Extra options for make run, such as -str 3.
+MAMEFLAGS ?=
+
+B       := build
+IMAGE   := $(B)/macse30diag.rom
+ROMDIR  := $(B)/roms/macse30
+
+SRCS    := src/start.S
+GEN     :=
+OBJS    := $(SRCS:src/%.S=$(B)/%.o) $(GEN:$(B)/%.S=$(B)/%.o)
+INCS    := $(wildcard src/*.inc)
+
+ASFLAGS := -m68030 -c -Isrc -Wa,--fatal-warnings
+
+.PHONY: all roms test run clean
+
+all: $(IMAGE)
+
+$(B):
+	mkdir -p $@
+
+$(B)/%.o: src/%.S $(INCS) | $(B)
+	$(CC) $(ASFLAGS) -o $@ $<
+
+$(B)/%.o: $(B)/%.S | $(B)
+	$(CC) $(ASFLAGS) -o $@ $<
+
+$(B)/macse30diag.elf: $(OBJS) src/rom.ld
+	$(LD) -T src/rom.ld -o $@ $(OBJS)
+
+$(IMAGE): $(B)/macse30diag.elf tools/crc.py
+	$(OBJCOPY) -O binary --gap-fill 0xFF --pad-to 0x40040000 $< $@
+	$(PYTHON) tools/crc.py stamp $@
+
+# The ROM set MAME loads: our image, a video ROM that MAME never reads, and
+# the ADB modem firmware, which runs NOPs from zeros and touches nothing M1 uses.
+roms: $(IMAGE)
+	mkdir -p $(ROMDIR)
+	cp $(IMAGE) $(ROMDIR)/97221136.rom
+ifneq ($(VROM),)
+	cp "$(VROM)" $(ROMDIR)/se30vrom.uk6
+else
+	head -c 8192 /dev/zero > $(ROMDIR)/se30vrom.uk6
+endif
+ifneq ($(ADBROM),)
+	cp "$(ADBROM)" $(ROMDIR)/342s0440-b.bin
+else
+	head -c 1024 /dev/zero > $(ROMDIR)/342s0440-b.bin
+endif
+
+test: all roms
+	$(PYTHON) tools/crc.py check $(IMAGE)
+
+run: all roms
+	mkdir -p $(B)/run
+	$(MAME) macse30 -rompath $(CURDIR)/$(B)/roms -window -skip_gameinfo -noreadconfig \
+	    -cfg_directory $(CURDIR)/$(B)/run -nvram_directory $(CURDIR)/$(B)/run \
+	    -snapshot_directory $(CURDIR)/$(B)/run $(MAMEFLAGS)
+
+clean:
+	rm -rf $(B)
