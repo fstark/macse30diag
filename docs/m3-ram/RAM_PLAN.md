@@ -7,7 +7,7 @@ Spec: [RAM.md](RAM.md)
 |-------|-------------|--------|
 | 1 | Bench: RAM size per case, taps across map changes, RAM faults; the frame's last-row rule | Done 2026-11-21 |
 | 2 | Overlay off, the banks found and sized, the Main RAM line | Done 2026-11-21 |
-| 3 | Data lines per SIMM | |
+| 3 | Data lines per SIMM | Done 2026-11-21 |
 | 4 | Address lines per bank | |
 | 5 | Docs, for the real SE/30, and the picture | |
 
@@ -28,6 +28,11 @@ Test gate:  `make test`
 - **Time**: step 5 takes about 6 ms of emulated time at 8 MB and at 128 MB alike (the report ends at 0.9145 s and 0.9148 s). `SECONDS` stays 2.
 - `bank-a-dead` passes: the RAM taps act only after the overlay goes off, and are put back after each change of the map.
 - `icache(int on)` in `crt.S`; `ram_test` wraps the step in it.
+
+**Phase 3** (2026-11-21):
+
+- The SIMM evidence of design §6, one line per socket, the pair's bits left out. 39 cases pass, the 4 new ones included.
+- `bank_evidence` already holds the address lines' part, which prints nothing until phase 4 fills `lines_bad`.
 
 ---
 

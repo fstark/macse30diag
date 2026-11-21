@@ -5,6 +5,12 @@
 #define MB              0x100000u
 #define P_LONG          0xAAAAAAAAu
 #define Q_LONG          0x55555555u
+#define LINES_SHOWN     4
+
+static const char *const sockets[2][4] = {
+    { "SIMM3A", "SIMM3B", "SIMM4A", "SIMM4B" },     /* bank A: D0-7 ... D24-31 */
+    { "SIMM1A", "SIMM1B", "SIMM2A", "SIMM2B" },     /* bank B */
+};
 static const char *const simm_size[4] = { "256K", "1M", "4M", "16M" };
 
 static volatile uint32_t *at(uint32_t a)
@@ -167,6 +173,108 @@ static char *put_bank(char *p, const char *name, const struct bank *b)
     return put_str(p, simm_size[b->code]);
 }
 
+static int bank_fault(const struct bank *b)
+{
+    return b->present && (b->zero || b->one || b->lines_bad);
+}
+
+static char *put_list(char *p, uint32_t bits, unsigned lane)
+{
+    unsigned n, first = 1;
+
+    for (n = 0; n < 8; n++) {
+        if (!(bits >> (8 * lane + n) & 1))
+            continue;
+        if (!first)
+            p = put_str(p, ", ");
+        p = put_dec(p, n);
+        first = 0;
+    }
+    return p;
+}
+
+static unsigned count8(uint32_t bits, unsigned lane)
+{
+    unsigned n, k = 0;
+
+    for (n = 0; n < 8; n++)
+        k += bits >> (8 * lane + n) & 1;
+    return k;
+}
+
+/* The evidence of one bank (design 6). */
+static void bank_evidence(const struct bank *b, unsigned which)
+{
+    char line[64], *p;
+    const char *bank = which ? "Bank B: " : "Bank A: ";
+    uint32_t zero = b->zero, one = b->one, pair = 0;
+    unsigned lane, k, shown = 0, total = 0;
+
+    if (b->has_pair) {
+        p = put_str(line, sockets[which][b->pair_lo / 8]);
+        p = put_str(p, " data bit ");
+        p = put_dec(p, b->pair_lo % 8);
+        p = put_str(p, " and ");
+        p = put_str(p, sockets[which][b->pair_hi / 8]);
+        p = put_str(p, " data bit ");
+        p = put_dec(p, b->pair_hi % 8);
+        put_str(p, " move together");
+        evidence(line);
+        pair = (1u << b->pair_lo) | (1u << b->pair_hi);
+    }
+    for (lane = 0; lane < 4; lane++) {
+        uint32_t z = zero & ~one & ~pair, o = one & ~zero & ~pair, n = zero & one & ~pair;
+        unsigned nz = count8(z, lane), no = count8(o, lane), nn = count8(n, lane);
+        unsigned all = count8(zero | one, lane), kinds = (nz > 0) + (no > 0) + (nn > 0);
+
+        if (all == 8) {
+            p = put_str(line, sockets[which][lane]);
+            put_str(p, ": missing or dead");
+            evidence(line);
+            continue;
+        }
+        if (kinds == 0)
+            continue;
+        p = put_str(line, sockets[which][lane]);
+        p = put_str(p, nz + no + nn == 1 ? ": data bit " : ": data bits ");
+        if (kinds > 1) {
+            p = put_list(p, z | o | n, lane);
+            put_str(p, " fail");
+        } else if (nz) {
+            p = put_list(p, z, lane);
+            put_str(p, nz == 1 ? " reads 0 whatever is written" : " read 0");
+        } else if (no) {
+            p = put_list(p, o, lane);
+            put_str(p, no == 1 ? " reads 1 whatever is written" : " read 1");
+        } else {
+            p = put_list(p, n, lane);
+            put_str(p, nn == 1 ? " does not follow writes" : " do not follow writes");
+        }
+        evidence(line);
+    }
+    for (k = 2; k < 32; k++)
+        total += b->lines_bad >> k & 1;
+    for (k = 2; k < 32; k++) {
+        if (!(b->lines_bad >> k & 1))
+            continue;
+        if (total > LINES_SHOWN + 1 && shown == LINES_SHOWN)
+            break;
+        p = put_str(line, bank);
+        p = put_str(p, "address line ");
+        p = put_dec(p, k);
+        put_str(p, " has no effect");
+        evidence(line);
+        shown++;
+    }
+    if (total > LINES_SHOWN + 1) {
+        p = put_str(line, bank);
+        p = put_str(p, "and ");
+        p = put_dec(p, total - LINES_SHOWN);
+        put_str(p, " more address lines fail");
+        evidence(line);
+    }
+}
+
 int ram_report(const struct ram_result *r)
 {
     char found[48], *p;
@@ -192,7 +300,10 @@ int ram_report(const struct ram_result *r)
     p = put_bank(found, "A: ", &r->a);
     p = put_str(p, "   ");
     put_bank(p, "B: ", &r->b);
-    fail = 0;   /* phase 2 of M3: the evidence comes in phases 3 and 4 */
+    fail = bank_fault(&r->a) || bank_fault(&r->b);
     report_line("Main RAM", found, fail ? "FAIL" : "OK");
+    bank_evidence(&r->a, 0);
+    if (r->b.present)
+        bank_evidence(&r->b, 1);
     return fail;
 }

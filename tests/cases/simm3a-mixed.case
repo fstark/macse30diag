@@ -1,0 +1,46 @@
+fault: ram_stuck(0, 0x3FFFFF, 1, 0)
+fault: ram_stuck(0, 0x3FFFFF, 5, 0)
+fault: ram_stuck(0, 0x3FFFFF, 7, 1)
+---
+╔══════════════════════════════════════════════════════════════╗
+║ SE/30 DIAG 0.3                                               ║
+╟──────────────────────────────────────────────────────────────╢
+║ CPU and ROM       code is running                         OK ║
+║ ROM checksum      {STORED}                                OK ║
+║ Video RAM         64K                                     OK ║
+║ VIA1              registers, interrupt, timer 8011        OK ║
+║ VIA2              registers, interrupt, timer 8011        OK ║
+║ Main RAM          A: 4 x 1M   B: 4 x 1M                 FAIL ║
+║   SIMM3A: data bits 1, 5, 7 fail                             ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+╟──────────────────────────────────────────────────────────────╢
+║ 1 fault. Nothing more is tested in this version.             ║
+╚══════════════════════════════════════════════════════════════╝
