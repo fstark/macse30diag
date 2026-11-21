@@ -75,3 +75,5 @@ There is no stack before M2: a call puts its return address in a register.
 - Python 3, standard library only. A virtual environment `venv/` at the repo root, ignored by git, if that ever does not do; the Makefile uses it when it exists.
 - MAME Lua keeps every tap and every notifier subscription in a global table: Lua's collector stops what it removes.
 - A fault's read tap on an 8-bit chip puts the byte it returns on every lane; a write tap changes only the lane `mem_mask` selects. A write tap can change a write, not drop it.
+- A tap below `$4000 0000` is put back after each change of the memory map (`bench.low_taps`); main RAM's taps pass their data until the overlay is off, so as not to change the reset vectors.
+- A case may give MAME's RAM size with a line `ram: 16M`; 8M when absent.

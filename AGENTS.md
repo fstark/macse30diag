@@ -14,7 +14,7 @@ The last milestone brings `make simm`: the four chip files for a flash.
 
 Tools, from Homebrew: `m68k-elf-binutils`, `m68k-elf-gcc`, `mame` (0.289, the tag the sources are cited at). Host scripts are Python 3, standard library only.
 
-The agent can't see the Mac's screen: the bench saves MAME's picture, `tools/screen.py` turns it back into text, and a case compares that with its expected report. A case is `fault:` lines (calls to `tests/bench.lua`: `rom_flip`, `rom_long`, the `vram_*` and `via_*` faults; `{SYM name}` is a symbol's address in the image), `---`, then the 42 rows of the screen. Each case leaves `build/cases/NAME/screen.png` and `screen.txt`. An expected report is written from the design, before the code.
+The agent can't see the Mac's screen: the bench saves MAME's picture, `tools/screen.py` turns it back into text, and a case compares that with its expected report. A case is `fault:` lines (calls to `tests/bench.lua`: `rom_flip`, `rom_long`, the `vram_*`, `via_*` and `ram_*` faults; `{SYM name}` is a symbol's address in the image), at most one `ram:` line (MAME's RAM size, 8M by default), `---`, then the 42 rows of the screen. Each case leaves `build/cases/NAME/screen.png` and `screen.txt`. An expected report is written from the design, before the code.
 
 Code conventions: [docs/STYLE.md](docs/STYLE.md).
 
