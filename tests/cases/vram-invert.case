@@ -1,12 +1,12 @@
-fault: vram_invert(12)
+fault: vram_invert(4)
 ---
 ╔══════════════════════════════════════════════════════════════╗
 ║ SE/30 DIAG 0.3                                               ║
 ╟──────────────────────────────────────────────────────────────╢
-║ CPU and ROM       code is running                         OK ║
-║ ROM checksum      {STORED}                                OK ║
-║ Video RAM         64K                                   FAIL ║
-║   data bit 12 does not follow writes                         ║
+║ CPU and ROM       code is running                          ✓ ║
+║ ROM checksum      {STORED}                                 ✓ ║
+║ Video RAM         64K in UC6, UC7                          × ║
+║   UC6 pin 5 (D28): does not follow writes                    ║
 ║   cells not tested: a data or address line failed            ║
 ║                                                              ║
 ║                                                              ║

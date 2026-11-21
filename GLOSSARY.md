@@ -48,6 +48,14 @@ _Avoid_: row, group; "bank A" on the screen
 One SIMM's place on the board, named as on the schematic: SIMM3A, SIMM3B and so on. The board prints one label (SIMM3) for each pair.
 _Avoid_: slot
 
+**Position**:
+Where the board prints a chip: a letter and a number on the grid printed along its edges (UK12: column K, row 12). The report names chips by it.
+_Avoid_: U-number, reference designator, location
+
+**Verdict**:
+The last column of a test's line: ✓ passed, × failed or no answer, – not tested.
+_Avoid_: result, status
+
 **Overlay**:
 The state after reset in which the ROM also answers at address 0 and main RAM cannot be reached. Step 5 switches it off.
 _Avoid_: ROM mirror, boot map

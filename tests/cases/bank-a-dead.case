@@ -6,12 +6,12 @@ fault: ram_dead(0, 0x3FFFFF, 3, 0)
 ╔══════════════════════════════════════════════════════════════╗
 ║ SE/30 DIAG 0.3                                               ║
 ╟──────────────────────────────────────────────────────────────╢
-║ CPU and ROM       code is running                         OK ║
-║ ROM checksum      {STORED}                                OK ║
-║ Video RAM         64K                                     OK ║
-║ VIA1              registers, interrupt, clock 783 kHz     OK ║
-║ VIA2              registers, interrupt, clock 783 kHz     OK ║
-║ Main RAM          SIMM3+4: none                         FAIL ║
+║ CPU and ROM       code is running                          ✓ ║
+║ ROM checksum      {STORED}                                 ✓ ║
+║ Video RAM         64K in UC6, UC7                          ✓ ║
+║ VIA1 UK12         registers, interrupt, clock 783 kHz      ✓ ║
+║ VIA2 UK11         registers, interrupt, clock 783 kHz      ✓ ║
+║ Main RAM          SIMM3+4: none                            × ║
 ║   SIMM3+4: no SIMM answers                                   ║
 ║   not tested: SIMM1+2                                        ║
 ║                                                              ║

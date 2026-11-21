@@ -3,14 +3,14 @@ fault: via_stuck(1, 5, 0)
 ╔══════════════════════════════════════════════════════════════╗
 ║ SE/30 DIAG 0.3                                               ║
 ╟──────────────────────────────────────────────────────────────╢
-║ CPU and ROM       code is running                         OK ║
-║ ROM checksum      {STORED}                                OK ║
-║ Video RAM         64K                                     OK ║
-║ VIA1              registers, timers, interrupt          FAIL ║
+║ CPU and ROM       code is running                          ✓ ║
+║ ROM checksum      {STORED}                                 ✓ ║
+║ Video RAM         64K in UC6, UC7                          ✓ ║
+║ VIA1 UK12         registers, timers, interrupt             × ║
 ║   data bit 5 reads 0 whatever is written                     ║
 ║   not tested: timers, interrupt                              ║
-║ VIA2              registers, interrupt, clock 783 kHz     OK ║
-║ Main RAM          needs VIA1                         SKIPPED ║
+║ VIA2 UK11         registers, interrupt, clock 783 kHz      ✓ ║
+║ Main RAM          not tested: needs VIA1                   – ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

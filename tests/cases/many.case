@@ -5,14 +5,14 @@ fault: via_silent(2, 0)
 ╔══════════════════════════════════════════════════════════════╗
 ║ SE/30 DIAG 0.3                                               ║
 ╟──────────────────────────────────────────────────────────────╢
-║ CPU and ROM       code is running                         OK ║
-║ ROM checksum      {CRC_RD}, expected {STORED}           FAIL ║
-║ Video RAM         64K                                     OK ║
-║ VIA1              registers, timers, interrupt          FAIL ║
+║ CPU and ROM       code is running                          ✓ ║
+║ ROM checksum      {CRC_RD}, expected {STORED}              × ║
+║ Video RAM         64K in UC6, UC7                          ✓ ║
+║ VIA1 UK12         registers, timers, interrupt             × ║
 ║   data bit 5 reads 0 whatever is written                     ║
 ║   not tested: timers, interrupt                              ║
-║ VIA2              registers, timers, interrupt     NO ANSWER ║
-║ Main RAM          needs VIA1 and VIA2                SKIPPED ║
+║ VIA2 UK11         no answer                                × ║
+║ Main RAM          not tested: needs VIA1 and VIA2          – ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

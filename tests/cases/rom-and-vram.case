@@ -4,10 +4,10 @@ fault: vram_stuck(5, 0)
 ╔══════════════════════════════════════════════════════════════╗
 ║ SE/30 DIAG 0.3                                               ║
 ╟──────────────────────────────────────────────────────────────╢
-║ CPU and ROM       code is running                         OK ║
-║ ROM checksum      {CRC_RD}, expected {STORED}           FAIL ║
-║ Video RAM         64K                                   FAIL ║
-║   data bit 5 reads 0 whatever is written                     ║
+║ CPU and ROM       code is running                          ✓ ║
+║ ROM checksum      {CRC_RD}, expected {STORED}              × ║
+║ Video RAM         64K in UC6, UC7                          × ║
+║   UC6 pin 6 (D29): reads 0 whatever is written               ║
 ║   cells not tested: a data or address line failed            ║
 ║                                                              ║
 ║                                                              ║

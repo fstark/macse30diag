@@ -4,7 +4,8 @@
   font.py OUT.S    write the glyph table: 128 codes of 8 bytes, as gas source
 
 The table is indexed by code: 0x20-0x7E are ASCII, 1-9 are the frame's box
-characters. A code with no glyph is blank. tools/screen.py reads the same list.
+characters, 0x0E-0x10 the verdicts (check, cross, dash). A code with no glyph
+is blank. tools/screen.py reads the same list.
 """
 
 import os
@@ -14,6 +15,8 @@ HEX = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "font", "un
 
 BOX = "═║╔╗╚╝─╟╢"
 CODES = {i + 1: ch for i, ch in enumerate(BOX)}
+VERDICTS = "✓×–"          # OK, failed, not tested
+CODES.update({0x0E + i: ch for i, ch in enumerate(VERDICTS)})
 CODES.update({c: chr(c) for c in range(0x20, 0x7F)})
 
 

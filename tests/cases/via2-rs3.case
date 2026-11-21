@@ -3,14 +3,14 @@ fault: via_alias(2, 3)
 ╔══════════════════════════════════════════════════════════════╗
 ║ SE/30 DIAG 0.3                                               ║
 ╟──────────────────────────────────────────────────────────────╢
-║ CPU and ROM       code is running                         OK ║
-║ ROM checksum      {STORED}                                OK ║
-║ Video RAM         64K                                     OK ║
-║ VIA1              registers, interrupt, clock 783 kHz     OK ║
-║ VIA2              registers, timers, interrupt          FAIL ║
+║ CPU and ROM       code is running                          ✓ ║
+║ ROM checksum      {STORED}                                 ✓ ║
+║ Video RAM         64K in UC6, UC7                          ✓ ║
+║ VIA1 UK12         registers, interrupt, clock 783 kHz      ✓ ║
+║ VIA2 UK11         registers, timers, interrupt             × ║
 ║   register line RS3 has no effect                            ║
 ║   not tested: data lines, timers, interrupt                  ║
-║ Main RAM          needs VIA2                         SKIPPED ║
+║ Main RAM          not tested: needs VIA2                   – ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

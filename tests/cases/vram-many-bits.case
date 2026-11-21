@@ -6,25 +6,23 @@ fault: vram_stuck(4, 0)
 fault: vram_stuck(5, 0)
 fault: vram_stuck(6, 0)
 fault: vram_stuck(7, 0)
-fault: vram_stuck(8, 0)
-fault: vram_stuck(9, 0)
 ---
 ╔══════════════════════════════════════════════════════════════╗
 ║ SE/30 DIAG 0.3                                               ║
 ╟──────────────────────────────────────────────────────────────╢
-║ CPU and ROM       code is running                         OK ║
-║ ROM checksum      {STORED}                                OK ║
-║ Video RAM         64K                                   FAIL ║
-║   data bit 0 reads 0 whatever is written                     ║
-║   data bit 1 reads 0 whatever is written                     ║
-║   data bit 2 reads 0 whatever is written                     ║
-║   data bit 3 reads 0 whatever is written                     ║
-║   data bit 4 reads 0 whatever is written                     ║
-║   data bit 5 reads 0 whatever is written                     ║
-║   data bit 6 reads 0 whatever is written                     ║
-║   data bit 7 reads 0 whatever is written                     ║
-║   and 2 more data bits fail                                  ║
+║ CPU and ROM       code is running                          ✓ ║
+║ ROM checksum      {STORED}                                 ✓ ║
+║ Video RAM         64K in UC6, UC7                          × ║
+║   UC7 pin 5 (D24): reads 0 whatever is written               ║
+║   UC7 pin 6 (D25): reads 0 whatever is written               ║
+║   UC7 pin 19 (D26): reads 0 whatever is written              ║
+║   UC7 pin 20 (D27): reads 0 whatever is written              ║
+║   UC6 pin 5 (D28): reads 0 whatever is written               ║
+║   UC6 pin 6 (D29): reads 0 whatever is written               ║
+║   UC6 pin 19 (D30): reads 0 whatever is written              ║
+║   UC6 pin 20 (D31): reads 0 whatever is written              ║
 ║   cells not tested: a data or address line failed            ║
+║                                                              ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

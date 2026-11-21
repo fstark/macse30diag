@@ -1,12 +1,12 @@
-fault: vram_follow(3, 9)
+fault: vram_follow(3, 1)
 ---
 ╔══════════════════════════════════════════════════════════════╗
 ║ SE/30 DIAG 0.3                                               ║
 ╟──────────────────────────────────────────────────────────────╢
-║ CPU and ROM       code is running                         OK ║
-║ ROM checksum      {STORED}                                OK ║
-║ Video RAM         64K                                   FAIL ║
-║   data bits 3 and 9 move together                            ║
+║ CPU and ROM       code is running                          ✓ ║
+║ ROM checksum      {STORED}                                 ✓ ║
+║ Video RAM         64K in UC6, UC7                          × ║
+║   UC7 pin 6 (D25) and UC7 pin 20 (D27) move together         ║
 ║   cells not tested: a data or address line failed            ║
 ║                                                              ║
 ║                                                              ║

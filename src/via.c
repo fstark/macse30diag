@@ -6,9 +6,10 @@
    MAME maps the VIAs at 0x50000000 and 0x50002000 with the F mirrored
    (macii.cpp:898-899); 0x50F0xxxx is said to be Apple's (design, unverified
    fact 1). The writes of set[] carry bits 3, 5, 7 only, and IER's. */
-#define VIA_TABLE(NAME, BASE, LEVEL)                                        \
+#define VIA_TABLE(NAME, POSITION, BASE, LEVEL)                                        \
     {                                                                       \
-        .extra = via_interrupt, .name = NAME, .base = BASE, .stride = 0x200,    \
+        .extra = via_interrupt, .name = NAME, .position = POSITION,            \
+        .base = BASE, .stride = 0x200,                                      \
         .level = LEVEL, .walk_reg = 6, .far_reg = 8,                        \
         .set = { { 6, 0x28 }, { 7, 0x88 }, { 14, 0x87 } },                  \
         .lines = { { 0, 6, 7 }, { 1, 12, 14 }, { 2, 2, 6 }, { 2, 3, 7 },    \
@@ -16,8 +17,8 @@
         .undo_reg = 14, .undo_value = 0x07,                                 \
     }
 
-const struct chip via1_chip __attribute__((aligned(4))) = VIA_TABLE("VIA1", 0x50F00000, 1);
-const struct chip via2_chip __attribute__((aligned(4))) = VIA_TABLE("VIA2", 0x50F02000, 2);
+const struct chip via1_chip __attribute__((aligned(4))) = VIA_TABLE("VIA1", "UK12", 0x50F00000, 1);
+const struct chip via2_chip __attribute__((aligned(4))) = VIA_TABLE("VIA2", "UK11", 0x50F02000, 2);
 
 /* The timers' clock (design 5.4). LOOP_N turns of busy_loop give about
    VIA_TICKS counts in MAME; the board's count is checked against it, +-25%. */

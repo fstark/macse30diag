@@ -48,6 +48,14 @@ Decided by Fred ([docs/m2-vias/VIAS.md](m2-vias/VIAS.md)):
 - An exception nobody expected stops the ROM. **Changed 2026-11-21:** the summary row says `The ROM crashed (error N at XXXX XXXX): please report it.`, since it is the ROM's fault, not the board's. A bus error from a chip being probed is NO ANSWER.
 - The title carries the version, raised once per milestone.
 
+## Decisions (2026-11-21, after M3)
+
+Decided by Fred, the user first (AGENTS.md):
+
+- The verdict is one glyph at the end of the line: ✓ passed, × failed or no answer, – not tested, with the reason in place of what was found.
+- A chip's line gives its position as the board prints it (`VIA1 UK12`); video RAM faults name the chip and pin (`UC6 pin 6 (D29)`).
+- The VIA lines give the clock in kHz; a crash says the ROM crashed and asks for a report.
+
 ## Decisions (2026-11-21, M3)
 
 Decided by Fred ([docs/m3-ram/RAM.md](m3-ram/RAM.md)):
@@ -55,7 +63,7 @@ Decided by Fred ([docs/m3-ram/RAM.md](m3-ram/RAM.md)):
 - Step 5 sizes each bank and tests its data and address lines; its cells come with the passes (M6).
 - A report that could pass the frame is capped: per bank one line per SIMM, at most 5 address lines (or 4 and `and K more`); past row 38, `and more not shown`.
 - Inside a SIMM, data bits are the SIMM's own; address lines are the CPU's.
-- Main RAM runs only when both VIAs' register and data lines passed; otherwise SKIPPED, `needs VIA1` (or VIA2).
+- Main RAM runs only when both VIAs' register and data lines passed; otherwise not tested (–), `needs VIA1` (or VIA2).
 - The sockets are named as on the schematic, SIMM1A to SIMM4B; the board prints one label per pair.
 - **On the screen, a bank is named by its labels** (2026-11-21): `SIMM3+4` (Apple's bank A) and `SIMM1+2` (bank B), with SIMM sizes as sold (`256K`, `1MB`, `4MB`, `16MB`). Nothing on the board says A or B. Which socket of a pair is `SIMMnA` is settled in M7, and its name may then change to the socket's position.
 - The MAME cases run at 8 MB unless they say otherwise; one case per other size: 1, 2, 4, 5, 16 and 128 MB.
@@ -106,22 +114,22 @@ An open line does not read as 0. It reads as what was last on the bus, which can
 ╔══════════════════════════════════════════════════════════════╗
 ║ SE/30 DIAG 0.1                                        PASS 1 ║
 ╟──────────────────────────────────────────────────────────────╢
-║ CPU and ROM       code is running                         OK ║
-║ ROM checksum      3A7F19C2                                OK ║
-║ Video RAM         64K                                     OK ║
-║ VIA1              registers, timers, interrupt            OK ║
-║ VIA2              registers, timers, interrupt            OK ║
-║ Main RAM          SIMM3+4: 4 x 1MB   SIMM1+2: 4 x 256K  FAIL ║
+║ CPU and ROM       code is running                          ✓ ║
+║ ROM checksum      3A7F19C2                                 ✓ ║
+║ Video RAM         64K in UC6, UC7                          ✓ ║
+║ VIA1 UK12         registers, interrupt, clock 783 kHz      ✓ ║
+║ VIA2 UK11         registers, interrupt, clock 783 kHz      ✓ ║
+║ Main RAM          SIMM3+4: 4 x 1MB   SIMM1+2: 4 x 256K     × ║
 ║   SIMM3A: data bit 5 reads 1 whatever is written             ║
 ║   SIMM1+2: address line 7 has no effect                      ║
-║ SCC               registers, interrupt                    OK ║
-║ SCSI              registers                             FAIL ║
-║   Data bit 7 reads 0 whatever is written                     ║
-║ Sound                                              NO ANSWER ║
-║ SWIM              registers                               OK ║
-║ Clock chip        seconds advance                         OK ║
-║ ADB               controller answers                      OK ║
-║ FPU               68882                                   OK ║
+║ SCC UG12          registers, interrupt                     ✓ ║
+║ SCSI UI12         registers                                × ║
+║   data bit 7 reads 0 whatever is written                     ║
+║ Sound UE10        no answer                                × ║
+║ SWIM UJ11         registers                                ✓ ║
+║ Clock chip UK4    seconds advance                          ✓ ║
+║ ADB UL11          controller answers                       ✓ ║
+║ FPU UI5           68882                                    ✓ ║
 ╟──────────────────────────────────────────────────────────────╢
 ║ 3 faults. The tests repeat until power off.                  ║
 ╚══════════════════════════════════════════════════════════════╝
@@ -129,10 +137,11 @@ An open line does not read as 0. It reads as what was last on the bus, which can
 
 | Verdict | Meaning |
 |---|---|
-| OK | Every check of the test passed. |
-| FAIL | The chip answers, and a check failed. Evidence lines follow. |
-| NO ANSWER | Nothing comes back from the chip. |
-| SKIPPED | A step this test needs has failed. |
+| ✓ | Every check of the test passed. |
+| × | A check failed, evidence lines follow; or, with `no answer` in place of what was found, nothing comes back from the chip. |
+| – | Not tested: a step this test needs has failed, and the line says which (`not tested: needs VIA2`). |
+
+A chip's line names it and its position, as the board prints them (`VIA1 UK12`): letters A to L along the edge with the gold contacts, numbers 1 to 13 up the side.
 
 | Evidence line | Points to |
 |---|---|
@@ -143,7 +152,7 @@ An open line does not read as 0. It reads as what was last on the bus, which can
 | address lines N and M move together | a short between two lines |
 | interrupt never arrives, interrupt stuck on | the interrupt line, or the VIA input it goes through |
 | timer does not count, seconds do not advance | the chip's clock |
-| NO ANSWER | chip select, power or a dead chip: they cannot be told apart |
+| no answer | chip select, power or a dead chip: they cannot be told apart |
 
 - A failure seen in any pass stays on the screen. `PASS n` counts the passes.
 - No key is needed at any point: ADB may be dead.
@@ -157,7 +166,7 @@ Read on 2026-11-20 from MAME's source (`src/mame/apple/macii.cpp`) and the Retro
 | CPU | 68030 at 15.6672 MHz | MAME |
 | ROM | at `$4000 0000`, stock image 256K, repeated up to `$4FFF FFFF` | `macii.cpp:895`, wiki |
 | Overlay | after reset the ROM is also at address 0, read-only, and nothing but the ROM is mapped below `$4000 0000`; VIA1 port A bit 4 at 0 switches it off | `macii.cpp:297`, `442`, `574-705`, `756-757` |
-| Video RAM | 64K at `$FE00 0000`: page 1 at `+$0000`, page 2 at `+$8000`. On the 32-bit bus, big-endian: byte, word and long accesses | `macii.cpp:914`, `1169`, wiki |
+| Video RAM | 64K at `$FE00 0000`: page 1 at `+$0000`, page 2 at `+$8000`. Real board: two 64K×4 chips, an 8-bit port on D24-D31 (UC7: D24-D27, UC6: D28-D31, on pins 5, 6, 19, 20); the 68030 reads a long as four bytes. MAME models it 32 bits wide | schematic redraw 050-0253-01, "Video Interface" and the data-line matrix; `macii.cpp:914`, `1169` |
 | Page shown | chosen by VIA1 port A bit 6; page 2 after reset | `macii.cpp:439`, `760`, wiki |
 | Picture | 512×342, 1 bit a pixel, 64 bytes a line, starts `$40` into the page, a 1 is black, the top bit of a byte on the left | `macii.cpp:214-233` |
 | Reset | SSP from the long at 0, PC from the long at 4; SR with S=1 and interrupt mask 7, VBR 0, caches and MMU off | `m68kcpu.cpp:870-871`, `1158-1181`, `2610` |
@@ -166,6 +175,7 @@ Read on 2026-11-20 from MAME's source (`src/mame/apple/macii.cpp`) and the Retro
 | Room left | the picture takes 21 888 bytes of page 2, so page 1 (32K) is free for the workspace | computed |
 | Video ROM | 8K at `$FEFF E000` (the wiki says `$FEFF 0000`) | MAME |
 | VIA1, VIA2 | `$5000 0000`, `$5000 2000`, mirrored up to `$50F0 0000`; the ROM uses `$50F0 0000` and `$50F0 2000` | `macii.cpp:898-899`, wiki |
+| Chip positions | printed on the board on a grid (A-L along the gold contacts, 1-13 up the side): VIA1 UK12, VIA2 UK11 (both marked 65C22: only the signals tell them apart), video RAM UC6 and UC7, SCC UG12, SCSI UI12, sound UE10, SWIM UJ11, clock chip UK4, ADB UL11, FPU UI5, CPU UK8, glue UI8; the ROM socket is ROMSIMM1 | schematic redraw 050-0253-01; photo of board 820-0260-10 (RetroTechWiki, 2019) |
 | VIA registers | register n at base + n × `$200` (RS0-RS3 are A9-A12); a byte at any lane; DDRA, DDRB, the T1 latches, ACR, PCR read back; IER reads with bit 7 set | `macii.cpp:504-509`, `6522via.cpp:702-728`, `807-816` |
 | VIA clock | both at C7M/10 = 783.36 kHz | `macii.cpp:54-55`, `1002`, `1009` |
 | VIA interrupts | VIA1 level 1, VIA2 level 2, autovectored (25, 26); SCC level 4 above both | `macii.cpp:235-263`, `m68kcpu.cpp:2815-2820`, `m68kcommon.cpp:12-18` |
@@ -210,7 +220,7 @@ There is no broken SE/30 to test on, and a run is costly: the SE/30 is two fligh
 |---|---|---|
 | MAME, no fault | the report and its layout | that the real chips behave like MAME's |
 | MAME, injected faults | each evidence line appears for its fault | that a real fault looks like the injected one |
-| The healthy SE/30 | no false alarm: every line reads OK. Reset, video RAM and the addresses are right. | that a fault is caught |
+| The healthy SE/30 | no false alarm: every line ends in ✓. Reset, video RAM and the addresses are right. | that a fault is caught |
 | The healthy SE/30, RAM faults made by hand | a removed SIMM, or tape over one SIMM contact (to try), is reported as it should be | faults on the soldered chips |
 | A broken board, at someone else's | the rest | |
 
@@ -225,17 +235,19 @@ What only a run can settle. Each milestone adds its rows, and the last milestone
 |---|---|---|
 | The chip split of `make simm` (open point 3) | First, with no run: the known-good set. Then the first run: the frame and the title. | Nothing shows: the split, or one of the facts of the next row. |
 | The facts steps 1 to 3 rely on: the reset state (page 2 shown, overlay on), the video RAM address, where the picture starts | The frame: whole, and at the edges of the screen. | A picture that is shifted, cut or absent: one of these facts is wrong. |
-| No false alarm | Every line of the report. | A line that is not OK on the healthy board is an error of the ROM, or a difference between MAME and the board. The raw values on the line say which. |
+| No false alarm | Every line of the report. | A line without ✓ on the healthy board is an error of the ROM, or a difference between MAME and the board. The raw values on the line say which. |
 | What a read returns where no chip answers: a bus error or a floating value (open point 4) | To design with the register walk. | The walk handles both. This says which one a NO ANSWER is on a real board. |
-| ADB, which MAME models at a high level | The ADB line. | Not OK: the test fits MAME's model and not the chip. Rework it from the raw values. |
+| ADB, which MAME models at a high level | The ADB line. | Not ✓: the test fits MAME's model and not the chip. Rework it from the raw values. |
 | The FPU, if MAME does not model it (open point 8) | The FPU line. | As for ADB. |
 | The video ROM's address, if the schematic does not settle it (open point 7) | The video ROM line. | Which of the two addresses answers. |
 | RAM faults made by hand: a removed SIMM, tape over one SIMM contact (to try) | The Main RAM line and its evidence lines. | The fault is reported at the socket that was touched, or the map of data bits to sockets (open point 5) is wrong. |
-| The VIAs' addresses (open point 17) | Both VIA lines. | NO ANSWER on the healthy board: the address is wrong. |
+| The VIAs' addresses (open point 17) | Both VIA lines. | `no answer` on the healthy board: the address is wrong. |
 | The busy loop's speed against MAME's | The clock on each VIA line: 783 kHz in MAME. | Within ±25% (590 to 980 kHz): nothing to do. Outside, on a healthy board: the CPU runs the loop at another speed than MAME; scale `VIA_TICKS` (`src/via.c`) by 783 / the kHz shown. |
 | Both VIAs on one clock | The two counts. | Equal within 1/64: as designed. Not: drop the comparison for this board. |
-| The VIA interrupt levels 1 and 2, and autovectors | The VIA lines, and the summary. | OK: as MAME. `arrives at level N`: the glue's levels differ. `The ROM crashed (error 25 or 26 …)` during the VIAs: the glue does not autovector. |
+| The VIA interrupt levels 1 and 2, and autovectors | The VIA lines, and the summary. | ✓: as MAME. `arrives at level N`: the glue's levels differ. `The ROM crashed (error 25 or 26 …)` during the VIAs: the glue does not autovector. |
 | The SCC after power on | Any `arrives at level 4`. | The SCC, which has no reset pin, asks for an interrupt: M4 must quiet it before the VIA interrupt tests. |
+| The chip positions | Each chip named on the screen (VIA1 UK12, VIA2 UK11, UC6, UC7), on each of Fred's boards. | As printed: right. Otherwise the board is another revision than 820-0260-10: note it, and the positions per revision. |
+| Video RAM, 8 bits wide | A healthy board: the Video RAM line. | ✓: as designed. A fault on a real board names one chip pin. |
 | The 6522 reset values (open point 16) | No `register line` evidence on the healthy board. | One: a register thought 0 at reset is not. |
 | Where bank B starts (open point 18) | The Main RAM line on a board with all eight sockets filled. | Both sizes right: the probing works on the real glue. SIMM1+2 wrong or empty: the glue puts that bank elsewhere. |
 | Which socket of a pair is A | Pull one SIMM of a pair, run. | `SIMMnA` or `SIMMnB: missing or dead` names the socket pulled: write it in the glossary. |
@@ -255,7 +267,7 @@ M1 to M6 are done in MAME. M7 holds every run on the real SE/30.
 | M4 SCC and SCSI | two more tables for the register walk | the cases with injected bus faults give their expected reports |
 | M5 The rest | sound, SWIM, clock chip, ADB, FPU, video ROM | every line reads as expected in MAME, and what MAME cannot model is on the list for the real SE/30 |
 | M6 Passes | repeated passes, the long RAM test | a fault injected in one pass only is caught and stays on the screen |
-| M7 Real SE/30 | `make simm`, checked against the known-good set; then the runs, working through "For the real SE/30" | every line reads OK on the healthy SE/30, and a removed SIMM is reported at its socket |
+| M7 Real SE/30 | `make simm`, checked against the known-good set; then the runs, working through "For the real SE/30" | every line ends in ✓ on the healthy SE/30, and a removed SIMM is reported at its socket |
 
 ## Not in scope
 
@@ -281,7 +293,7 @@ M1 to M6 are done in MAME. M7 holds every run on the real SE/30.
 11. For M1: where the frame's bottom edge sits (under the last line, or at the bottom of the screen), and what the report does when it is longer than the 40 rows inside the frame. **Half answered in M1 (2026-11-21):** the frame fills the screen, with the summary on the last row inside it. A report longer than the frame cannot happen before main RAM: decided in M3. **Answered in M3 (2026-11-21):** caps per test, and past row 38 the line `and more not shown`.
 12. For M6: whether video RAM is retested in the later passes, one cell at a time with its value put back.
 13. For M7: how the chip files reach the computer with the flasher, and how the screen comes back to the agent. A phone photo can be read.
-14. Which video RAM chip holds which data bit: from the schematic.
+14. Which video RAM chip holds which data bit: from the schematic. **Answered (2026-11-21):** UC7 D24-D27, UC6 D28-D31; video RAM is 8 bits wide on the real board, not 32 as in MAME.
 15. The 68030's reset state, USP and MSP, from the MC68030 User's Manual by page (docs/m1-hello/HELLO_DESIGN.md §2, unverified fact 3). MAME implements them; a healthy board never exercises USP and MSP.
 16. The 6522's registers after reset (DDRA, DDRB, ACR, PCR, IER at 0), from the R6522 datasheet by page: the register line check takes them as its reference.
 17. The VIAs' real addresses and bus lanes (`$50F0 0000`, 8-bit ports on D24-D31), from the Guide to the Macintosh Family Hardware and the MC68030 User's Manual (dynamic bus sizing).

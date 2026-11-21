@@ -11,6 +11,12 @@
 #define COL_FOUND   18
 #define COLUMNS     60
 
+/* The verdicts, one glyph each at the last column (tools/font.py): passed,
+   failed (or no answer), not tested. */
+#define V_OK        "\x0e"
+#define V_FAIL      "\x0f"
+#define V_SKIP      "\x10"
+
 /* crt.S */
 void text_at(int row, int col, const char *s);
 void set_ipl(int level);
@@ -37,6 +43,7 @@ struct result;
 struct chip {
     void (*extra)(const struct chip *, struct result *);  /* first: the case exception taps it */
     const char *name;            /* "VIA1" */
+    const char *position;        /* "UK12": where the board prints it */
     uint32_t base;               /* the address of register 0 */
     uint16_t stride;             /* bytes from one register to the next */
     uint8_t  level;              /* its interrupt level */

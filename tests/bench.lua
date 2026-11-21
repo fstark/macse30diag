@@ -272,28 +272,35 @@ function rom_flip(off, bit)
         end))
 end
 
--- A video RAM data bit forced to v.
-function vram_stuck(bit, v)
-    local b = 1 << bit
+-- Video RAM is an 8-bit port on D24-D31 (UC7, UC6): the 68030 reads a long
+-- as four bytes over the same 8 lines, so a line fault shows in every byte of
+-- the long. `line` is 0-7, D24 + line. MAME models a 32-bit RAM: these faults
+-- put the real board's effect on each of the four bytes.
+local function every_byte(m)
+    return (m & 0xFF) * 0x01010101
+end
+
+-- A video RAM data line forced to v.
+function vram_stuck(line, v)
+    local b = every_byte(1 << line)
     vram_change(function(a, d)
         if v ~= 0 then return d | b else return d & ~b end
     end)
 end
 
--- A video RAM data bit inverted.
-function vram_invert(bit)
-    local b = 1 << bit
+-- A video RAM data line inverted.
+function vram_invert(line)
+    local b = every_byte(1 << line)
     vram_change(function(a, d) return d ~ b end)
 end
 
--- Video RAM data bit m reads as data bit n.
+-- Video RAM data line m reads as data line n.
 function vram_follow(m, n)
+    local bm, shift = every_byte(1 << m), m - n
     vram_change(function(a, d)
-        if (d >> n) & 1 ~= 0 then
-            return d | (1 << m)
-        else
-            return d & ~(1 << m)
-        end
+        local follow = d & every_byte(1 << n)
+        if shift >= 0 then follow = follow << shift else follow = follow >> -shift end
+        return (d & ~bm) | follow
     end)
 end
 

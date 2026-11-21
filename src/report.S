@@ -24,8 +24,8 @@
 
 | The columns inside the frame: what was found, the verdict.
 #define COL_FOUND       18
-#define COL_OK          58
-#define COL_FAIL        56
+#define COL_OK          59              /* the verdict: one glyph, the last column */
+#define COL_FAIL        59
 
 | Z clear when video RAM has a fault: a line, the data pair or a bad cell.
 .macro VRAM_FAULT
@@ -42,8 +42,49 @@
         and.l   #0xFF,\reg
 .endm
 
-| One kind of data bit line, for the bits n that match: kind 0 VR_ZERO only,
-| 1 VR_ONE only, 2 both but not a bit of the data pair.
+| A video RAM data line by its chip and pin, from LOOP bits 0-2 (the line,
+| D24 + n): "UC7 pin 5 (D24)". Video RAM is an 8-bit port on D24-D31: UC7
+| holds D24-D27, UC6 D28-D31, on pins 5, 6, 19, 20 (schematic redraw
+| 050-0253-01, sheet "Video Interface" and its data-line matrix).
+.macro VNAME
+        lea     s_uc7,%a0
+        move.l  LOOP,%d0
+        and.l   #7,%d0
+        cmp.l   #4,%d0
+        blo     .Lchip\@
+        lea     s_uc6,%a0
+.Lchip\@:
+        CALL1   draw_text
+        move.l  LOOP,%d1
+        and.l   #7,%d1
+        lea     vram_pins,%a0
+        move.b  (%a0,%d1.w),%d1
+        and.l   #0xFF,%d1
+        CALL1   draw_dec
+        TEXT    s_open_d
+        move.l  LOOP,%d1
+        and.l   #7,%d1
+        add.l   #24,%d1
+        CALL1   draw_dec
+        TEXT    s_close
+.endm
+
+| VR_ZERO and VR_ONE over the 8 data lines: the 68030 reads a long from the
+| 8-bit video RAM as four bytes, so a bad line shows in each byte.
+.macro FOLD reg
+        move.l  \reg,%d0
+        move.l  %d0,%d1
+        swap    %d1
+        or.w    %d1,%d0
+        move.w  %d0,%d1
+        lsr.w   #8,%d1
+        or.b    %d1,%d0
+        and.l   #0xFF,%d0
+        move.l  %d0,\reg
+.endm
+
+| One kind of data line, for the lines n that match: kind 0 VR_ZERO only,
+| 1 VR_ONE only, 2 both but not a line of the data pair.
 .macro DATA_BITS kind, suffix
         and.l   #0xFFFFFF00,LOOP
 .Lnext\@:
@@ -67,29 +108,24 @@
         btst    #15,VR_MISC
         beq     .Lcount\@
         move.l  VR_MISC,%d1
-        and.l   #0x1F,%d1
+        and.l   #7,%d1
         cmp.l   %d0,%d1
         beq     .Lskip\@
         move.l  VR_MISC,%d1
         lsr.l   #8,%d1
-        and.l   #0x1F,%d1
+        and.l   #7,%d1
         cmp.l   %d0,%d1
         beq     .Lskip\@
         .endif
 .Lcount\@:
-        add.l   #0x10000,LOOP
-        LINES_TO %d1
-        cmp.l   #8,%d1
-        bhi     .Lskip\@
         CALL1   newline
-        TEXT    s_data_bit
-        move.l  LOOP,%d1
-        and.l   #0xFF,%d1
-        CALL1   draw_dec
+        TEXT    s_indent
+        VNAME
+        TEXT    s_colon
         TEXT    \suffix
 .Lskip\@:
         addq.b  #1,LOOP
-        cmp.b   #32,LOOP
+        cmp.b   #8,LOOP
         bne     .Lnext\@
 .endm
 
@@ -189,25 +225,24 @@ report:
 1:      COLUMN  COL_FAIL
         TEXT    s_fail
 
-        | The data lines.
+        | The data lines, by chip and pin.
+        FOLD    VR_ZERO
+        FOLD    VR_ONE
         btst    #15,VR_MISC
         beq     1f
         CALL1   newline
-        TEXT    s_data_bits
-        move.l  VR_MISC,%d1
-        and.l   #0x1F,%d1
-        CALL1   draw_dec
+        TEXT    s_indent
+        move.l  VR_MISC,LOOP            | the pair: its lower line
+        VNAME
         TEXT    s_and_mid
-        move.l  VR_MISC,%d1
-        lsr.l   #8,%d1
-        and.l   #0x1F,%d1
-        CALL1   draw_dec
+        move.l  VR_MISC,LOOP            | its upper line
+        lsr.l   #8,LOOP
+        VNAME
         TEXT    s_together
 1:      moveq   #0,LOOP
         DATA_BITS 0, s_reads_0
         DATA_BITS 1, s_reads_1
         DATA_BITS 2, s_no_follow
-        MORE    s_more_bits
 
         | The address lines.
         btst    #31,VR_ADDR
@@ -300,18 +335,22 @@ s_running:      .asciz  "code is running"
 s_rom:          .asciz  "ROM checksum"
 s_expected:     .asciz  ", expected "
 s_vram:         .asciz  "Video RAM"
-s_64k:          .asciz  "64K"
-s_ok:           .asciz  "OK"
-s_fail:         .asciz  "FAIL"
-s_data_bits:    .asciz  "  data bits "
-s_data_bit:     .asciz  "  data bit "
+s_64k:          .asciz  "64K in UC6, UC7"
+s_ok:           .byte   0x0E, 0         | the check mark (tools/font.py)
+s_fail:         .byte   0x0F, 0         | the cross
+s_indent:       .asciz  "  "
+s_uc7:          .asciz  "UC7 pin "
+s_uc6:          .asciz  "UC6 pin "
+s_open_d:       .asciz  " (D"
+s_close:        .asciz  ")"
+s_colon:        .asciz  ":"
+vram_pins:      .byte   5, 6, 19, 20, 5, 6, 19, 20
 s_and_mid:      .asciz  " and "
 s_together:     .asciz  " move together"
 s_reads_0:      .asciz  " reads 0 whatever is written"
 s_reads_1:      .asciz  " reads 1 whatever is written"
 s_no_follow:    .asciz  " does not follow writes"
 s_and:          .asciz  "  and "
-s_more_bits:    .asciz  " more data bits fail"
 s_addr_lines:   .asciz  "  address lines "
 s_addr_line:    .asciz  "  address line "
 s_no_effect:    .asciz  " has no effect"

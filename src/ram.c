@@ -323,18 +323,18 @@ int ram_report(const struct ram_result *r)
     int fail;
 
     if (r->needs) {
-        p = put_str(found, "needs ");
+        p = put_str(found, "not tested: needs ");
         if (r->needs & 1)
             p = put_str(p, "VIA1");
         if (r->needs == 3)
             p = put_str(p, " and ");
         if (r->needs & 2)
             put_str(p, "VIA2");
-        report_line("Main RAM", found, "SKIPPED");
+        report_line("Main RAM", found, V_SKIP);
         return 0;
     }
     if (!r->a.present) {
-        report_line("Main RAM", "SIMM3+4: none", "FAIL");
+        report_line("Main RAM", "SIMM3+4: none", V_FAIL);
         evidence("SIMM3+4: no SIMM answers");
         evidence("not tested: SIMM1+2");
         return 1;
@@ -343,7 +343,7 @@ int ram_report(const struct ram_result *r)
     p = put_str(p, "   ");
     put_bank(p, bank_name[1], &r->b);
     fail = bank_fault(&r->a) || bank_fault(&r->b);
-    report_line("Main RAM", found, fail ? "FAIL" : "OK");
+    report_line("Main RAM", found, fail ? V_FAIL : V_OK);
     bank_evidence(&r->a, 0);
     if (r->b.present)
         bank_evidence(&r->b, 1);

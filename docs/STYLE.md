@@ -67,6 +67,7 @@ There is no stack before M2: a call puts its return address in a register.
 - **`diag.h`** is the one header: the assembly calls, the text, the register walk, the chips.
 - **Calls into assembly** follow GCC's m68k ABI: arguments on the stack, the result in `%d0`; `%d0 %d1 %a0 %a1` may be destroyed, the rest is kept. Assembly that calls an M1 text routine saves `%d2 %a2 %a5 %a6` (`text_at`).
 - **Text**: C draws through `text_at`; `report_line` and `evidence` take the next free row from 6 on; `summary` writes row 40.
+- **The user first** (AGENTS.md): a verdict is one glyph, `V_OK` ✓, `V_FAIL` ×, `V_SKIP` –, at the last column (codes 0x0E-0x10 of `tools/font.py`). A chip's line gives its position (`struct chip`'s `position`); numbers carry their unit.
 - **A chip** is a `struct chip` (`walk.c` reads it), plus an `extra` function for what only it needs. The table is `aligned(4)`.
 - **Waits** are counted in reads of a chip register or in `busy_loop` turns, never unbounded.
 

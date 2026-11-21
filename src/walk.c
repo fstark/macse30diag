@@ -105,13 +105,14 @@ void walk(const struct chip *c, struct result *r)
 int chip_report(const struct chip *c, const struct result *r)
 {
     char line[64], found[40], *p;
-    const char *verdict = "OK";
+    const char *verdict = V_OK;
+    char name[20];
     unsigned n;
 
     if (r->flags & NO_ANSWER)
-        verdict = "NO ANSWER";
+        verdict = V_FAIL;
     else if (r->flags)
-        verdict = "FAIL";
+        verdict = V_FAIL;
     if (r->t2 >= 16) {
         p = put_str(found, "registers, interrupt, clock ");
         p = put_dec(p, via_khz(r->t2));
@@ -119,7 +120,12 @@ int chip_report(const struct chip *c, const struct result *r)
     } else {
         put_str(found, "registers, timers, interrupt");
     }
-    report_line(c->name, found, verdict);
+    if (r->flags & NO_ANSWER)
+        put_str(found, "no answer");
+    p = put_str(name, c->name);         /* "VIA1 UK12": the board prints the position */
+    p = put_str(p, " ");
+    put_str(p, c->position);
+    report_line(name, found, verdict);
     if (r->flags & NO_ANSWER)
         return 1;
 
