@@ -6,7 +6,7 @@ Spec: [HELLO.md](HELLO.md)
 | Phase | Description | Status |
 |-------|-------------|--------|
 | 1 | Build, ROM set, MAME headless | Done 2026-11-21 |
-| 2 | Text, the bench, the clean case | |
+| 2 | Text, the bench, the clean case | Done 2026-11-21 |
 | 3 | ROM checksum | |
 | 4 | Video RAM data and address lines | |
 | 5 | Video RAM cells | |
@@ -36,6 +36,13 @@ Test gate:  `make test`
   - MAME accepts our image and zeros for the video ROM and the ADB modem ROM, with a warning and no key wait.
   - The headless snapshot works.
 - `TEXT0` and `CRC_STORED` are written in `hw.inc` as plain numbers, with their formula in a comment: gas could read a parenthesised expression as an addressing mode.
+
+**Phase 2** (2026-11-21):
+
+- `report` ends with `bra halt`, not by falling into it: `halt` is in `start.S` and `report` in `report.S`.
+- `report.S` positions `CUR` on a row with a macro `AT row, col`.
+- `screen.py` was checked first on pictures drawn from the expected screen with PNG filters 0, 1 and 2, then on MAME's own picture. The clean case passed at its first execution, in 5 s for `make test`, and the picture was looked at.
+- `.gitignore` also ignores `__pycache__/`.
 
 ---
 

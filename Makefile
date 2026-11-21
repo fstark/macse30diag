@@ -19,8 +19,8 @@ B       := build
 IMAGE   := $(B)/macse30diag.rom
 ROMDIR  := $(B)/roms/macse30
 
-SRCS    := src/start.S
-GEN     :=
+SRCS    := src/start.S src/text.S src/report.S
+GEN     := $(B)/font.S
 OBJS    := $(SRCS:src/%.S=$(B)/%.o) $(GEN:$(B)/%.S=$(B)/%.o)
 INCS    := $(wildcard src/*.inc)
 
@@ -38,6 +38,9 @@ $(B)/%.o: src/%.S $(INCS) | $(B)
 
 $(B)/%.o: $(B)/%.S | $(B)
 	$(CC) $(ASFLAGS) -o $@ $<
+
+$(B)/font.S: tools/font.py font/unscii-8.hex | $(B)
+	$(PYTHON) tools/font.py $@
 
 $(B)/macse30diag.elf: $(OBJS) src/rom.ld
 	$(LD) -T src/rom.ld -o $@ $(OBJS)
@@ -64,6 +67,7 @@ endif
 
 test: all roms
 	$(PYTHON) tools/crc.py check $(IMAGE)
+	MAME=$(MAME) $(PYTHON) tools/bench.py
 
 run: all roms
 	mkdir -p $(B)/run

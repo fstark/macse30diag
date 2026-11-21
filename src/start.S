@@ -17,13 +17,7 @@
         .globl  start
         .globl  halt
 start:  move.w  #0x2700,%sr             | interrupts off (already so after reset)
-
-        | Phase 1: fill page 2 with black, the sign that the code runs.
-        lea     PAGE2,%a0
-        moveq   #-1,%d0
-        move.w  #PAGE_SIZE/4-1,%d1
-1:      move.l  %d0,(%a0)+
-        dbra    %d1,1b
+        bra     report                  | level 0: ends in halt
 
 halt:   stop    #0x2700
         bra     halt
