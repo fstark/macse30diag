@@ -10,7 +10,7 @@ fault: via_invert(1, 0)
 ║   data bit 0 does not follow writes                          ║
 ║   not tested: timers, interrupt                              ║
 ║ VIA2              registers, interrupt, timer 8011        OK ║
-║                                                              ║
+║ Main RAM          needs VIA1                         SKIPPED ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

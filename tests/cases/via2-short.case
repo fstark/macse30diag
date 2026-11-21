@@ -10,7 +10,7 @@ fault: via_follow(2, 6, 2)
 ║ VIA2              registers, timers, interrupt          FAIL ║
 ║   data bits 2 and 6 move together                            ║
 ║   not tested: timers, interrupt                              ║
-║                                                              ║
+║ Main RAM          needs VIA2                         SKIPPED ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

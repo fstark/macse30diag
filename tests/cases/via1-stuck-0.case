@@ -10,7 +10,7 @@ fault: via_stuck(1, 5, 0)
 ║   data bit 5 reads 0 whatever is written                     ║
 ║   not tested: timers, interrupt                              ║
 ║ VIA2              registers, interrupt, timer 8011        OK ║
-║                                                              ║
+║ Main RAM          needs VIA1                         SKIPPED ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

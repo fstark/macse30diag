@@ -10,7 +10,7 @@ fault: via_alias(1, 0)
 ║   register line RS0 has no effect                            ║
 ║   not tested: data lines, timers, interrupt                  ║
 ║ VIA2              registers, interrupt, timer 8011        OK ║
-║                                                              ║
+║ Main RAM          needs VIA1                         SKIPPED ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

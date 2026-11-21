@@ -108,6 +108,41 @@ probe_write8:
         moveq   #0,%d0
         rts
 
+| int probe_read32(const volatile uint32_t *p, uint32_t *v): 0, or -1.
+        .globl  probe_read32
+probe_read32:
+        move.l  4(%sp),%a0
+        move.l  %sp,probe_sp
+        st      probe_active
+        move.l  (%a0),%d1
+        sf      probe_active
+        move.l  8(%sp),%a0
+        move.l  %d1,(%a0)
+        moveq   #0,%d0
+        rts
+
+| int probe_write32(volatile uint32_t *p, uint32_t v): 0, or -1.
+        .globl  probe_write32
+probe_write32:
+        move.l  4(%sp),%a0
+        move.l  8(%sp),%d1
+        move.l  %sp,probe_sp
+        st      probe_active
+        move.l  %d1,(%a0)
+        nop
+        sf      probe_active
+        moveq   #0,%d0
+        rts
+
+| void icache(int on): the instruction cache on (cleared first) or off.
+        .globl  icache
+icache: moveq   #0x0008,%d0             | CACR: clear the cache, disabled
+        tst.l   4(%sp)
+        beq     1f
+        moveq   #0x0009,%d0             | clear, enabled
+1:      movec   %d0,%cacr
+        rts
+
 | probe_fault: from buserr, during a probe. The bus error frame is dropped.
         .globl  probe_fault
 probe_fault:

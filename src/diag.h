@@ -19,6 +19,9 @@ void stop(void) __attribute__((noreturn));
 
 int  probe_read8(const volatile uint8_t *p);      /* the byte, or -1 on a bus error */
 int  probe_write8(volatile uint8_t *p, uint8_t v); /* 0, or -1 on a bus error */
+int  probe_read32(const volatile uint32_t *p, uint32_t *v);  /* 0, or -1 on a bus error */
+int  probe_write32(volatile uint32_t *p, uint32_t v);        /* 0, or -1 */
+void icache(int on);                              /* the instruction cache on or off */
 extern volatile uint32_t irq_count;               /* interrupts taken */
 extern volatile uint8_t  irq_levels;              /* bit n: one came at level n */
 
@@ -73,6 +76,23 @@ extern const struct chip via1_chip, via2_chip;
 extern const uint32_t via_ticks;     /* MAME's count per loop: the rate's reference */
 void via_timers(const struct chip *a, struct result *ra, const struct chip *b, struct result *rb);
 void via_interrupt(const struct chip *c, struct result *r);
+
+/* ram.c: step 5. See docs/m3-ram/RAM_DESIGN.md, sections 4 to 6. */
+struct bank {
+    uint8_t  present;           /* some data bit follows writes */
+    uint8_t  code;              /* chip size 0-3: 256K, 1M, 4M, 16Mbit */
+    uint32_t base, size;        /* size = 4 SIMMs */
+    uint32_t zero, one;         /* data bits read 0 / 1 whatever is written */
+    uint8_t  has_pair;          /* two data bits move together */
+    uint8_t  pair_lo, pair_hi;  /* their CPU data bits, lo < hi */
+    uint32_t lines_bad;         /* bit k: address line k has no effect */
+};
+struct ram_result {
+    uint8_t needs;              /* bit 0: VIA1, bit 1: VIA2; then not tested */
+    struct bank a, b;
+};
+void ram_test(const struct result *via1, const struct result *via2, struct ram_result *r);
+int  ram_report(const struct ram_result *r);      /* draws; 1 if a fault */
 
 /* lib.c: GCC may call these even in a freestanding build. */
 void *memset(void *d, int c, unsigned long n);

@@ -10,7 +10,7 @@ fault: via_alias(2, 3)
 ║ VIA2              registers, timers, interrupt          FAIL ║
 ║   register line RS3 has no effect                            ║
 ║   not tested: data lines, timers, interrupt                  ║
-║                                                              ║
+║ Main RAM          needs VIA2                         SKIPPED ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

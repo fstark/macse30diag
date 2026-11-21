@@ -7,7 +7,7 @@
 ║ Video RAM         64K                                     OK ║
 ║ VIA1              registers, interrupt, timer 8011        OK ║
 ║ VIA2              registers, interrupt, timer 8011        OK ║
-║                                                              ║
+║ Main RAM          A: 4 x 1M   B: 4 x 1M                   OK ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

@@ -6,7 +6,7 @@ Spec: [RAM.md](RAM.md)
 | Phase | Description | Status |
 |-------|-------------|--------|
 | 1 | Bench: RAM size per case, taps across map changes, RAM faults; the frame's last-row rule | Done 2026-11-21 |
-| 2 | Overlay off, the banks found and sized, the Main RAM line | |
+| 2 | Overlay off, the banks found and sized, the Main RAM line | Done 2026-11-21 |
 | 3 | Data lines per SIMM | |
 | 4 | Address lines per bank | |
 | 5 | Docs, for the real SE/30, and the picture | |
@@ -20,6 +20,14 @@ Test gate:  `make test`
 
 - `tap()` in `bench.lua` reads the tap's own `addrstart` (`ref-mem.rst:208`) to decide whether it goes in `bench.low_taps`, instead of each call passing its start.
 - The 28 earlier cases pass with MAME at 8 MB and title 0.3. The RAM faults and the reinstall path are first exercised in phases 2 and 3.
+
+**Phase 2** (2026-11-21):
+
+- `ram.c` was written whole first and run against every M3 case: all 42 passed at their first execution. It was then cut back to this phase (no `bank_lines`, no SIMM or address evidence, FAIL only for bank A absent), and the 7 later cases set aside, so that the phase stands on its own: 35 cases pass.
+- Codes chosen, as the design's table: 1M and 2M code 0; 4M, 5M and 8M code 1; 16M code 2; 128M code 3. The Main RAM lines of the 7 sizes came out as expected.
+- **Time**: step 5 takes about 6 ms of emulated time at 8 MB and at 128 MB alike (the report ends at 0.9145 s and 0.9148 s). `SECONDS` stays 2.
+- `bank-a-dead` passes: the RAM taps act only after the overlay goes off, and are put back after each change of the map.
+- `icache(int on)` in `crt.S`; `ram_test` wraps the step in it.
 
 ---
 
