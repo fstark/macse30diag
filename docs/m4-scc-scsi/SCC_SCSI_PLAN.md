@@ -5,7 +5,7 @@ Spec: [SCC_SCSI.md](SCC_SCSI.md)
 
 | Phase | Description | Status |
 |-------|-------------|--------|
-| 1 | One walk for every chip: access through rd/wr; bench faults for the SCC and SCSI | |
+| 1 | One walk for every chip: access through rd/wr; bench faults for the SCC and SCSI | Done 2026-11-21 |
 | 2 | The serial chip: reset, registers, its line | |
 | 3 | The serial chip: clock, interrupt, loopback | |
 | 4 | The SCSI chip: registers and bus lines | |
@@ -16,7 +16,12 @@ Test gate:  `make test`
 
 ## Implementation notes
 
-(Filled in by the executor: where a phase differed from the plan, and why.)
+**Phase 1** (2026-11-21):
+
+- `struct chip` as the reviewed design §4, with `found` and `more`: the VIA's found text and its timer and interrupt lines moved from `walk.c` to `via.c` (`via_found`, `via_more`). `walk_evidence` draws what is common.
+- Every walk access now goes through the probes (M2 probed only the first ones): a bus error anywhere in the walk is `no answer`.
+- The 42 earlier cases pass unchanged but for the title: the VIA lines, counts and timings are exactly M2's.
+- The bench's SCC and SCSI faults are in `tests/bench.lua`; `scc_alias_ab` gets its pointer bookkeeping in phase 2, with its first case.
 
 ---
 

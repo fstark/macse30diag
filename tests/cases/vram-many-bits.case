@@ -8,7 +8,7 @@ fault: vram_stuck(6, 0)
 fault: vram_stuck(7, 0)
 ---
 ╔══════════════════════════════════════════════════════════════╗
-║ SE/30 DIAG 0.3                                               ║
+║ SE/30 DIAG 0.4                                               ║
 ╟──────────────────────────────────────────────────────────────╢
 ║ CPU and ROM       code is running                          ✓ ║
 ║ ROM checksum      {STORED}                                 ✓ ║

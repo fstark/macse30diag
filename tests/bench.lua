@@ -183,6 +183,154 @@ function via_write(v, reg, from, to)
         end))
 end
 
+-- The SCC and the SCSI chip, from M4 (docs/m4-scc-scsi/SCC_SCSI_DESIGN.md,
+-- section 9), at the addresses the ROM uses. Their read faults share one tap
+-- per chip, as the VIAs': each change is function(address, byte) -> byte,
+-- the byte put back on every lane.
+local SCC, SCC_SIZE = 0x50F04000, 0x2000
+local SCSI, SCSI_SIZE = 0x50F10000, 0x80
+local chip_changes = {}
+local chip_reading = false      -- an alias's own reads go past the taps
+
+local function chip_change(name, lo, size, f)
+    if not chip_changes[name] then
+        local list = {}
+        chip_changes[name] = list
+        tap(space():install_read_tap(lo, lo + size - 1, "bench_" .. name,
+            function(offset, data, mask)
+                if chip_reading then
+                    return
+                end
+                local b = lane_byte(data, mask)
+                local n = b
+                for _, change in ipairs(list) do
+                    n = change(offset, mask, n) & 0xFF
+                end
+                if n ~= b then
+                    return all_lanes(n)
+                end
+            end))
+    end
+    table.insert(chip_changes[name], f)
+end
+
+-- The byte address a byte access used, from the long and its mask.
+local function byte_addr(offset, mask)
+    for i = 0, 3 do
+        if (mask >> (24 - 8 * i)) & 0xFF ~= 0 then
+            return offset + i
+        end
+    end
+    return offset
+end
+
+local function guarded_read(addr)
+    chip_reading = true
+    local x = space():read_u8(addr)
+    chip_reading = false
+    return x
+end
+
+-- SCC: ports at +0 B control, +2 A control, +4 B data, +6 A data.
+function scc_stuck(bit, x)
+    local m = 1 << bit
+    chip_change("scc", SCC, SCC_SIZE, function(a, mask, b)
+        if x ~= 0 then return b | m else return b & ~m end
+    end)
+end
+
+function scc_silent(x)
+    chip_change("scc", SCC, SCC_SIZE, function(a, mask, b) return x end)
+end
+
+-- A/B with no effect on reads: channel A's control port reads channel B's.
+function scc_alias_ab()
+    chip_change("scc", SCC, SCC_SIZE, function(a, mask, b)
+        local addr = byte_addr(a, mask)
+        if (addr - SCC) & 6 ~= 2 then
+            return b
+        end
+        return guarded_read(addr - 2)
+    end)
+end
+
+-- One port's reads xor x.
+function scc_xor(port, x)
+    chip_change("scc", SCC, SCC_SIZE, function(a, mask, b)
+        if byte_addr(a, mask) == SCC + port then return b ~ x else return b end
+    end)
+end
+
+-- A write of from to one port becomes a write of to.
+function scc_write(port, from, to)
+    local addr = SCC + port
+    local long = addr & ~3
+    local shift = 24 - 8 * (addr & 3)
+    tap(space():install_write_tap(long, long + 3, "bench_scc_w" .. port,
+        function(offset, data, mask)
+            if (mask >> shift) & 0xFF ~= 0 and (data >> shift) & 0xFF == from then
+                return (data & ~(0xFF << shift)) | (to << shift)
+            end
+        end))
+end
+
+-- SCSI: register n at + n * 0x10.
+local function scsi_reg(a, mask)
+    return ((byte_addr(a, mask) - SCSI) >> 4) & 7
+end
+
+function scsi_stuck(bit, x)
+    local m = 1 << bit
+    chip_change("scsi", SCSI, SCSI_SIZE, function(a, mask, b)
+        if x ~= 0 then return b | m else return b & ~m end
+    end)
+end
+
+function scsi_silent(x)
+    chip_change("scsi", SCSI, SCSI_SIZE, function(a, mask, b) return x end)
+end
+
+-- Register line A<line> with no effect on reads.
+function scsi_alias(line)
+    local step = 0x10 << line
+    chip_change("scsi", SCSI, SCSI_SIZE, function(a, mask, b)
+        local addr = byte_addr(a, mask)
+        if (addr - SCSI) & step == 0 then
+            return b
+        end
+        return guarded_read(addr - step)
+    end)
+end
+
+-- One bit of one register forced to x (a bus line: CSD 0, CSBS 4, BSR 5).
+function scsi_force(reg, bit, x)
+    local m = 1 << bit
+    chip_change("scsi", SCSI, SCSI_SIZE, function(a, mask, b)
+        if scsi_reg(a, mask) ~= reg then return b end
+        if x ~= 0 then return b | m else return b & ~m end
+    end)
+end
+
+-- Two bus lines shorted: each reads as the OR of both (on the 53C80's
+-- registers a line on is 1).
+function scsi_short(reg, abit, reg2, bbit)
+    chip_change("scsi", SCSI, SCSI_SIZE, function(a, mask, b)
+        local r = scsi_reg(a, mask)
+        if r ~= reg and r ~= reg2 then return b end
+        local other
+        if reg == reg2 then
+            other = ((b >> abit) | (b >> bbit)) & 1
+            if other ~= 0 then return b | (1 << abit) | (1 << bbit) end
+            return b
+        end
+        local mine, theirs, theirreg = abit, bbit, reg2
+        if r == reg2 then mine, theirs, theirreg = bbit, abit, reg end
+        local v = guarded_read(SCSI + theirreg * 0x10)
+        if (v >> theirs) & 1 ~= 0 then return b | (1 << mine) end
+        return b
+    end)
+end
+
 -- Main RAM, from M3 (docs/m3-ram/RAM_DESIGN.md, section 9): the faults of
 -- one range share a tap, applied in the order called. lo and hi bound the
 -- addresses, bits are the CPU's (D0-D31 of the long), a lane is a byte of the

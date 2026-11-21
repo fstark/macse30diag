@@ -1,61 +1,106 @@
-/* walk.c: the register walk, for any chip of the table.
-   See docs/m2-vias/VIAS_DESIGN.md, sections 5.3 and 6. */
+/* walk.c: the register walk, for any chip of the table. It reaches a chip
+   only through c->rd and c->wr, which go through the probes: a bus error
+   anywhere is NO ANSWER. See docs/m2-vias/VIAS_DESIGN.md, sections 5.3 and
+   6, and docs/m4-scc-scsi/SCC_SCSI_DESIGN.md, section 4. */
 #include "diag.h"
 
-#define PROBE_BITS 0x28     /* bits 3 and 5: away from the dangerous pins */
+static int bus_error;      /* a probe failed during this chip's walk */
+static int last_reg;       /* the register the walk wrote last, or -1 */
+
+static uint8_t rd(const struct chip *c, unsigned reg)
+{
+    int v = c->rd(c, reg);
+
+    if (v < 0) {
+        bus_error = 1;
+        return 0;
+    }
+    return (uint8_t)v;
+}
+
+static void wr(const struct chip *c, unsigned reg, uint8_t v)
+{
+    if (c->wr(c, reg, v) < 0)
+        bus_error = 1;
+}
+
+static unsigned lowest(uint8_t bits)
+{
+    unsigned n = 0;
+
+    while (n < 7 && !(bits >> n & 1))
+        n++;
+    return n;
+}
 
 /* 1. Does it answer: a bus error, or no bit following a write, is NO ANSWER. */
 static int answers(const struct chip *c)
 {
-    volatile uint8_t *w = chip_reg(c, c->walk_reg);
-    volatile uint8_t *f = chip_reg(c, c->far_reg);
-    int a, b;
+    unsigned reg = c->walk_reg[lowest(c->probe_bits)];
+    uint8_t a, b;
 
-    if (probe_write8(w, PROBE_BITS) < 0 || probe_write8(f, 0x00) < 0)
-        return 0;
-    a = probe_read8(w);
-    if (a < 0 || probe_write8(w, 0x00) < 0 || probe_write8(f, PROBE_BITS) < 0)
-        return 0;
-    b = probe_read8(w);
-    if (b < 0)
-        return 0;
-    return (a & ~b & PROBE_BITS) != 0;
+    wr(c, reg, c->probe_bits);
+    wr(c, c->far_reg, 0x00);
+    a = rd(c, reg);
+    wr(c, reg, 0x00);
+    wr(c, c->far_reg, c->probe_bits);
+    b = rd(c, reg);
+    return !bus_error && (a & ~b & c->probe_bits) != 0;
 }
 
 /* 2. Register lines: a line has no effect when two registers that differ in
-   it read alike. */
+   it read alike; a chip may add its own check. */
 static uint8_t register_lines(const struct chip *c)
 {
     uint8_t bad = 0;
     unsigned i;
 
-    for (i = 0; i < sizeof c->set / sizeof c->set[0]; i++)
-        *chip_reg(c, c->set[i].reg) = c->set[i].value;
-    for (i = 0; i < sizeof c->lines / sizeof c->lines[0]; i++)
-        if (*chip_reg(c, c->lines[i].a) == *chip_reg(c, c->lines[i].b))
+    for (i = 0; i < c->nset; i++)
+        wr(c, c->set[i].reg, c->set[i].value);
+    for (i = 0; i < c->nlines; i++)
+        if (rd(c, c->lines[i].a) == rd(c, c->lines[i].b))
             bad |= (uint8_t)(1 << c->lines[i].line);
-    *chip_reg(c, c->undo_reg) = c->undo_value;
+    if (c->line_check)
+        bad |= c->line_check(c);
+    for (i = 0; i < c->nundo; i++)
+        wr(c, c->undo[i].reg, c->undo[i].value);
     return bad;
 }
 
-/* 3. Data lines: a walking 1 and a walking 0, the opposite to far_reg
-   between the write and the read, then the pair (as M1's video RAM). */
+/* Back to 0 the register the walk wrote last: two registers never hold walk
+   values at once (on the SCSI chip, target mode only with TCR at 0). */
+static void leave_reg(const struct chip *c)
+{
+    if (last_reg >= 0)
+        wr(c, (unsigned)last_reg, 0);
+    last_reg = -1;
+}
+
+/* One write of the walk: v to bit n's register, the opposite to far_reg;
+   then the register read back. */
+static uint8_t try_bit(const struct chip *c, unsigned n, uint8_t v)
+{
+    if (last_reg != c->walk_reg[n])
+        leave_reg(c);
+    last_reg = c->walk_reg[n];
+    wr(c, c->walk_reg[n], v);
+    wr(c, c->far_reg, (uint8_t)~v);
+    return rd(c, c->walk_reg[n]);
+}
+
+/* 3. Data lines: a walking 1 and a walking 0, each in the register that can
+   hold that bit, written with only the bits it may hold; then the pair (as
+   M1's video RAM). */
 static void data_lines(const struct chip *c, struct result *r)
 {
-    volatile uint8_t *w = chip_reg(c, c->walk_reg);
-    volatile uint8_t *f = chip_reg(c, c->far_reg);
     unsigned n, m;
 
     for (n = 0; n < 8; n++) {
         uint8_t bit = (uint8_t)(1 << n);
 
-        *w = bit;
-        *f = (uint8_t)~bit;
-        if (!(*w & bit))
+        if (!(try_bit(c, n, bit) & bit))
             r->zero |= bit;
-        *w = (uint8_t)~bit;
-        *f = bit;
-        if (*w & bit)
+        if (try_bit(c, n, (uint8_t)(c->walk_mask[n] & ~bit)) & bit)
             r->one |= bit;
     }
     for (m = 0; m < 8 && !r->pair; m++) {
@@ -66,15 +111,11 @@ static void data_lines(const struct chip *c, struct result *r)
         for (n = 0; n < 8; n++) {
             uint8_t bit = (uint8_t)(1 << n);
 
-            if (n == m)
+            if (n == m || !(c->walk_mask[m] & bit))
                 continue;
-            *w = bit;
-            *f = (uint8_t)~bit;
-            if (!(*w >> m & 1))
+            if (!(try_bit(c, m, bit) >> m & 1))
                 continue;
-            *w = (uint8_t)~bit;
-            *f = bit;
-            if (*w >> m & 1)
+            if (try_bit(c, m, (uint8_t)(c->walk_mask[m] & ~bit)) >> m & 1)
                 continue;
             found = n;
             follows++;
@@ -82,21 +123,32 @@ static void data_lines(const struct chip *c, struct result *r)
         if (follows == 1)
             r->pair = (uint8_t)(0x80 | (found < m ? found | m << 3 : m | found << 3));
     }
+    leave_reg(c);
 }
 
 void walk(const struct chip *c, struct result *r)
 {
     memset(r, 0, sizeof *r);
+    bus_error = 0;
+    last_reg = -1;
     if (!answers(c)) {
         r->flags = NO_ANSWER;
         return;
     }
     r->lines_bad = register_lines(c);
+    if (bus_error) {
+        r->flags = NO_ANSWER;
+        return;
+    }
     if (r->lines_bad) {
         r->flags |= LINES_FAIL;
         return;
     }
     data_lines(c, r);
+    if (bus_error) {
+        r->flags = NO_ANSWER;
+        return;
+    }
     if (r->zero | r->one)
         r->flags |= DATA_FAIL;
 }
@@ -104,22 +156,10 @@ void walk(const struct chip *c, struct result *r)
 /* The chip's line and its evidence lines. */
 int chip_report(const struct chip *c, const struct result *r)
 {
-    char line[64], found[40], *p;
-    const char *verdict = V_OK;
-    char name[20];
-    unsigned n;
+    char found[48], name[20], *p;
+    const char *verdict = r->flags ? V_FAIL : V_OK;
 
-    if (r->flags & NO_ANSWER)
-        verdict = V_FAIL;
-    else if (r->flags)
-        verdict = V_FAIL;
-    if (r->t2 >= 16) {
-        p = put_str(found, "registers, interrupt, clock ");
-        p = put_dec(p, via_khz(r->t2));
-        put_str(p, " kHz");
-    } else {
-        put_str(found, "registers, timers, interrupt");
-    }
+    c->found(c, r, found);
     if (r->flags & NO_ANSWER)
         put_str(found, "no answer");
     p = put_str(name, c->name);         /* "VIA1 UK12": the board prints the position */
@@ -128,17 +168,32 @@ int chip_report(const struct chip *c, const struct result *r)
     report_line(name, found, verdict);
     if (r->flags & NO_ANSWER)
         return 1;
+    walk_evidence(c, r);
+    if (c->more)
+        c->more(c, r);
+    return r->flags != 0;
+}
+
+/* The walk's evidence lines: register lines, data lines, and what they leave
+   untested. */
+void walk_evidence(const struct chip *c, const struct result *r)
+{
+    char line[64], *p;
+    unsigned n;
 
     for (n = 0; n < 4; n++) {
         if (!(r->lines_bad >> n & 1))
             continue;
-        p = put_str(line, "register line RS");
-        p = put_dec(p, n);
+        p = put_str(line, "register line ");
+        p = put_str(p, c->line_names[n]);
         put_str(p, " has no effect");
         evidence(line);
     }
-    if (r->flags & LINES_FAIL)
-        evidence("not tested: data lines, timers, interrupt");
+    if (r->flags & LINES_FAIL) {
+        p = put_str(line, "not tested: data lines, ");
+        put_str(p, c->untested);
+        evidence(line);
+    }
 
     if (r->pair & 0x80) {
         p = put_str(line, "data bits ");
@@ -174,53 +229,10 @@ int chip_report(const struct chip *c, const struct result *r)
             evidence(line);
         }
     }
-    if (r->flags & DATA_FAIL)
-        evidence("not tested: timers, interrupt");
-
-    if (r->timer_why & WHY_T1_STOPPED)
-        evidence("timer 1 does not count");
-    if (r->flags & T2_STOPPED)
-        evidence("timer 2 does not count");
-    if (r->timer_why & WHY_DISAGREE) {
-        p = put_str(line, "timer 1 at ");
-        p = put_dec(p, via_khz(r->t1));
-        p = put_str(p, " kHz, timer 2 at ");
-        p = put_dec(p, via_khz(r->t2));
-        put_str(p, " kHz");
+    if (r->flags & DATA_FAIL) {
+        p = put_str(line, "not tested: ");
+        put_str(p, c->untested);
         evidence(line);
     }
-    if (r->timer_why & WHY_RATE) {
-        p = put_str(line, "clock ");
-        p = put_dec(p, via_khz(r->t2));
-        p = put_str(p, " kHz, expected ");
-        p = put_dec(p, via_khz(via_ticks));
-        put_str(p, " kHz");
-        evidence(line);
-    }
-    if (r->timer_why & WHY_OTHER_VIA) {
-        p = put_str(line, "clock ");
-        p = put_dec(p, via_khz(r->t2));
-        p = put_str(p, " kHz, ");
-        p = put_str(p, r->other_name);
-        p = put_str(p, "'s ");
-        p = put_dec(p, via_khz(r->other));
-        put_str(p, " kHz");
-        evidence(line);
-    }
-    if (r->flags & T2_STOPPED)
-        evidence("not tested: interrupt");
-
-    if (r->irq_why == IRQ_STUCK)
-        evidence("interrupt stuck on");
-    if (r->irq_why == IRQ_NEVER)
-        evidence("interrupt never arrives");
-    if (r->irq_why == IRQ_LEVEL) {
-        p = put_str(line, "interrupt arrives at level ");
-        p = put_dec(p, r->irq_level);
-        p = put_str(p, ", expected ");
-        put_dec(p, c->level);
-        evidence(line);
-    }
-
-    return r->flags != 0;
 }
+

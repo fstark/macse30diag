@@ -3,7 +3,7 @@ fault: ram_stuck(0, 0x3FFFFF, 5, 0)
 fault: ram_stuck(0, 0x3FFFFF, 7, 1)
 ---
 ╔══════════════════════════════════════════════════════════════╗
-║ SE/30 DIAG 0.3                                               ║
+║ SE/30 DIAG 0.4                                               ║
 ╟──────────────────────────────────────────────────────────────╢
 ║ CPU and ROM       code is running                          ✓ ║
 ║ ROM checksum      {STORED}                                 ✓ ║

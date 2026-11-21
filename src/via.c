@@ -3,18 +3,40 @@
 #include "diag.h"
 
 /* Register n at base + n * 0x200: RS0-RS3 are A9-A12 (macii.cpp:504-505).
-   MAME maps the VIAs at 0x50000000 and 0x50002000 with the F mirrored
+   Byte accesses through the probes. */
+static int via_rd(const struct chip *c, unsigned reg)
+{
+    return probe_read8(chip_reg(c, reg));
+}
+
+static int via_wr(const struct chip *c, unsigned reg, uint8_t v)
+{
+    return probe_write8(chip_reg(c, reg), v);
+}
+
+static void via_found(const struct chip *c, const struct result *r, char *out);
+static void via_more(const struct chip *c, const struct result *r);
+
+/* MAME maps the VIAs at 0x50000000 and 0x50002000 with the F mirrored
    (macii.cpp:898-899); 0x50F0xxxx is said to be Apple's (design, unverified
-   fact 1). The writes of set[] carry bits 3, 5, 7 only, and IER's. */
-#define VIA_TABLE(NAME, POSITION, BASE, LEVEL)                                        \
+   fact 1). Every data bit is walked in register 6 (T1 latch low), the
+   opposite to register 8 (T2 latch low). The writes of set[] carry bits 3, 5,
+   7 only, and IER's. */
+#define VIA_TABLE(NAME, POSITION, BASE, LEVEL)                                  \
     {                                                                       \
-        .extra = via_interrupt, .name = NAME, .position = POSITION,            \
-        .base = BASE, .stride = 0x200,                                      \
-        .level = LEVEL, .walk_reg = 6, .far_reg = 8,                        \
+        .extra = via_interrupt, .name = NAME, .position = POSITION,         \
+        .rd = via_rd, .wr = via_wr, .found = via_found, .more = via_more,   \
+        .base = BASE, .stride = 0x200, .level = LEVEL,                      \
+        .walk_reg = { 6, 6, 6, 6, 6, 6, 6, 6 },                             \
+        .walk_mask = { 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF },    \
+        .far_reg = 8, .probe_bits = 0x28,                                   \
+        .nset = 3, .nlines = 5, .nundo = 1,                                 \
         .set = { { 6, 0x28 }, { 7, 0x88 }, { 14, 0x87 } },                  \
         .lines = { { 0, 6, 7 }, { 1, 12, 14 }, { 2, 2, 6 }, { 2, 3, 7 },    \
                    { 3, 6, 14 } },                                          \
-        .undo_reg = 14, .undo_value = 0x07,                                 \
+        .undo = { { 14, 0x07 } },                                           \
+        .line_names = { "RS0", "RS1", "RS2", "RS3" },                       \
+        .untested = "timers, interrupt",                                    \
     }
 
 const struct chip via1_chip __attribute__((aligned(4))) = VIA_TABLE("VIA1", "UK12", 0x50F00000, 1);
@@ -163,4 +185,71 @@ void via_interrupt(const struct chip *c, struct result *r)
     }
     if (r->irq_why)
         r->flags |= IRQ_FAIL;
+}
+
+/* What the VIA's line shows: its clock, once its timers were measured. */
+static void via_found(const struct chip *c, const struct result *r, char *out)
+{
+    char *p;
+
+    (void)c;
+    if (r->t2 >= 16) {
+        p = put_str(out, "registers, interrupt, clock ");
+        p = put_dec(p, via_khz(r->t2));
+        put_str(p, " kHz");
+    } else {
+        put_str(out, "registers, timers, interrupt");
+    }
+}
+
+/* The VIA's own evidence lines: its timers and its interrupt. */
+static void via_more(const struct chip *c, const struct result *r)
+{
+    char line[64], *p;
+
+    if (r->timer_why & WHY_T1_STOPPED)
+        evidence("timer 1 does not count");
+    if (r->flags & T2_STOPPED)
+        evidence("timer 2 does not count");
+    if (r->timer_why & WHY_DISAGREE) {
+        p = put_str(line, "timer 1 at ");
+        p = put_dec(p, via_khz(r->t1));
+        p = put_str(p, " kHz, timer 2 at ");
+        p = put_dec(p, via_khz(r->t2));
+        put_str(p, " kHz");
+        evidence(line);
+    }
+    if (r->timer_why & WHY_RATE) {
+        p = put_str(line, "clock ");
+        p = put_dec(p, via_khz(r->t2));
+        p = put_str(p, " kHz, expected ");
+        p = put_dec(p, via_khz(via_ticks));
+        put_str(p, " kHz");
+        evidence(line);
+    }
+    if (r->timer_why & WHY_OTHER_VIA) {
+        p = put_str(line, "clock ");
+        p = put_dec(p, via_khz(r->t2));
+        p = put_str(p, " kHz, ");
+        p = put_str(p, r->other_name);
+        p = put_str(p, "'s ");
+        p = put_dec(p, via_khz(r->other));
+        put_str(p, " kHz");
+        evidence(line);
+    }
+    if (r->flags & T2_STOPPED)
+        evidence("not tested: interrupt");
+
+    if (r->irq_why == IRQ_STUCK)
+        evidence("interrupt stuck on");
+    if (r->irq_why == IRQ_NEVER)
+        evidence("interrupt never arrives");
+    if (r->irq_why == IRQ_LEVEL) {
+        p = put_str(line, "interrupt arrives at level ");
+        p = put_dec(p, r->irq_level);
+        p = put_str(p, ", expected ");
+        put_dec(p, c->level);
+        evidence(line);
+    }
+
 }

@@ -38,19 +38,32 @@ void report_line(const char *name, const char *found, const char *verdict);
 void evidence(const char *text);
 void summary(int faults);
 
-/* walk.c: the register walk. See docs/m2-vias/VIAS_DESIGN.md, section 5.3. */
+/* walk.c: the register walk, for any chip of the table.
+   See docs/m2-vias/VIAS_DESIGN.md, section 5.3, and
+   docs/m4-scc-scsi/SCC_SCSI_DESIGN.md, section 4. */
 struct result;
 struct chip {
     void (*extra)(const struct chip *, struct result *);  /* first: the case exception taps it */
     const char *name;            /* "VIA1" */
     const char *position;        /* "UK12": where the board prints it */
+    int  (*rd)(const struct chip *, unsigned reg);           /* the byte, or -1: a bus error */
+    int  (*wr)(const struct chip *, unsigned reg, uint8_t v); /* 0, or -1 */
+    void (*found)(const struct chip *, const struct result *, char *out);  /* what was found */
+    void (*more)(const struct chip *, const struct result *);  /* its own evidence lines */
+    uint8_t  (*line_check)(const struct chip *);   /* more register lines, or 0 */
     uint32_t base;               /* the address of register 0 */
     uint16_t stride;             /* bytes from one register to the next */
     uint8_t  level;              /* its interrupt level */
-    uint8_t  walk_reg, far_reg;  /* holds a written value; write-only, takes the opposite */
+    uint8_t  walk_reg[8];        /* the register that holds data bit n */
+    uint8_t  walk_mask[8];       /* the bits walk_reg[n] may hold: the walk writes only these */
+    uint8_t  far_reg;            /* takes the opposite value: write-only or harmless */
+    uint8_t  probe_bits;         /* two bits: does it answer */
+    uint8_t  nset, nlines, nundo;
     struct { uint8_t reg, value; } set[3];       /* the register line check's writes */
     struct { uint8_t line, a, b; } lines[5];     /* line has no effect when a and b read alike */
-    uint8_t  undo_reg, undo_value;               /* undoes set[] */
+    struct { uint8_t reg, value; } undo[2];      /* undoes set[], in order */
+    const char *line_names[4];   /* the chip's register-select pins, by line */
+    const char *untested;        /* what a line or data fault leaves untested */
 };
 
 enum { NO_ANSWER = 1, LINES_FAIL = 2, DATA_FAIL = 4, TIMERS_FAIL = 8, T2_STOPPED = 16, IRQ_FAIL = 32 };
@@ -69,6 +82,9 @@ struct result {
 
 enum { WHY_T1_STOPPED = 1, WHY_DISAGREE = 2, WHY_RATE = 4, WHY_OTHER_VIA = 8 };
 enum { IRQ_STUCK = 1, IRQ_NEVER = 2, IRQ_LEVEL = 3 };
+
+/* walk.c: the register walk's evidence lines, for a chip's own report */
+void walk_evidence(const struct chip *c, const struct result *r);
 
 static inline volatile uint8_t *chip_reg(const struct chip *c, unsigned n)
 {
