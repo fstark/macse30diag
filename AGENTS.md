@@ -18,6 +18,19 @@ The agent can't see the Mac's screen: the bench saves MAME's picture, `tools/scr
 
 Code conventions: [docs/STYLE.md](docs/STYLE.md).
 
+## The user first
+
+Two kinds of user, and both come before the code:
+
+- **Who reads the Mac's screen**: someone repairing an SE/30, the board in front of them, a meter in hand, and Apple's documents not at hand.
+  - Every line the ROM prints must make sense to them.
+  - Name things as they are printed on the board (socket labels, chip positions) or on the chip (pin names), never by an internal name: no "bank A", no register numbers, no bare count without its unit.
+  - A number on the screen carries its unit and says what it measures.
+  - When the board's name for something is not known yet, say so in the design and settle it on the real SE/30.
+- **Fred, in the conversation**: say what he would see and do, in his words. Leave out the inner workings (taps, register bits, internal names) unless he asks.
+
+The independent review reads every report line as the first user would.
+
 ## Hardware facts
 
 - Every address, register and chip behaviour is cited: a datasheet page, a schematic sheet, a MAME source line, or a dated reading on the real SE/30. Facts written from memory have already been wrong on this project.
@@ -39,7 +52,7 @@ Code conventions: [docs/STYLE.md](docs/STYLE.md).
    - spec: what the milestone adds and why, the user's decisions with the date, what the tests show;
    - design: skill `feature-design`;
    - plan: skill `feature-planning`.
-3. **Independent review.** A fresh sub-agent gets only the paths of the three docs. It checks the plan against the design and the spec, and both against the sources: each hardware fact against its citation, each test using only what an earlier ladder step proved, each report line within the 60 columns of the frame, each MAME option and script function existing. Fix every must-fix in the docs, then commit the docs.
+3. **Independent review.** A fresh sub-agent gets only the paths of the three docs. It checks the plan against the design and the spec, and both against the sources: each hardware fact against its citation, each test using only what an earlier ladder step proved, each report line within the 60 columns of the frame and clear to someone with the board in front of them ("The user first"), each MAME option and script function existing. Fix every must-fix in the docs, then commit the docs.
 4. **Implement in one go** (skill `execute-plan`): every phase in order, one commit per phase, the plan's status table and implementation notes updated as you go. In the last milestone only, stop at the runs: run `make simm`, say what to look at on the screen and what each outcome means, and wait.
 5. **Finish.** `make test` green and the picture viewed, MAME's picture of the case with no fault saved in `docs/mN-name/` and shown to the user, the hardware facts, the open points and the "For the real SE/30" list of docs/SPEC.md updated, the milestone marked done with the date, the plan cut down to its status table and notes.
 

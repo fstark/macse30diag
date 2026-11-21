@@ -23,6 +23,7 @@ Decided by Fred on 2026-11-21:
 - **A report that could pass the frame is capped**: per bank, one line per SIMM that gathers its bad bits, at most 4 address-line lines then `and K more`. If anything still would not fit, the last row of tests (row 38) says `and more not shown`.
 - **Inside a SIMM, data bits are the SIMM's own** (`data bit 5` is its DQ5), as for the VIAs in M2. **Address lines are the CPU's** (`address line 21`): the trace to follow from the glue.
 - **Main RAM runs only when both VIAs' register and data lines passed**: VIA1 switches the overlay, VIA2 sets bank A's size. Otherwise the line reads `needs VIA1` (or VIA2, or both) and `SKIPPED`.
+- **On the screen, a bank is named by its labels** (decided after the implementation, 2026-11-21): `SIMM3+4` and `SIMM1+2`, not bank A and B, which nothing on the board says; SIMM sizes as sold (`1MB`). Every line is read as by someone with the board in front of them (AGENTS.md, "The user first").
 - **The sockets are named as on the schematic**: `SIMM3A`, `SIMM3B`, `SIMM4A`, `SIMM4B` in bank A, `SIMM1A` … `SIMM2B` in bank B. The board prints `SIMM1` to `SIMM4`, one label per pair of sockets (Fred's board, photo of 2026-11-21). Which socket of a pair is A is settled in M7 by a run with one SIMM pulled.
 - **The cases run MAME with 8 MB** (eight 1 MB SIMMs) unless they say otherwise, plus one case per other size: 1, 2, 4, 5, 16 and 128 MB. Fred can test 128 MB on a real SE/30.
 - **M7 can run on more than one SE/30**: Fred has several, with different RAM.
@@ -40,7 +41,7 @@ With no fault, 8 MB:
 ║ Video RAM         64K                                     OK ║
 ║ VIA1              registers, interrupt, timer 8011        OK ║
 ║ VIA2              registers, interrupt, timer 8011        OK ║
-║ Main RAM          A: 4 x 1M   B: 4 x 1M                   OK ║
+║ Main RAM          SIMM3+4: 4 x 1MB   SIMM1+2: 4 x 1MB     OK ║
 ║                                                              ║
   ...
 ║ No fault. Nothing more is tested in this version.            ║
@@ -50,9 +51,9 @@ With no fault, 8 MB:
 A RAM fault, for example:
 
 ```
-║ Main RAM          A: 4 x 1M   B: 4 x 1M                 FAIL ║
+║ Main RAM          SIMM3+4: 4 x 1MB   SIMM1+2: 4 x 1MB   FAIL ║
 ║   SIMM3A: data bit 5 reads 0 whatever is written             ║
-║   Bank B: address line 12 has no effect                      ║
+║   SIMM1+2: address line 12 has no effect                     ║
 ```
 
 The design gives every line.

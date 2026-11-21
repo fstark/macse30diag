@@ -11,9 +11,9 @@ fault: ram_dead(0, 0x3FFFFF, 3, 0)
 ║ Video RAM         64K                                     OK ║
 ║ VIA1              registers, interrupt, timer 8011        OK ║
 ║ VIA2              registers, interrupt, timer 8011        OK ║
-║ Main RAM          A: none                               FAIL ║
-║   Bank A: no SIMM answers                                    ║
-║   not tested: bank B                                         ║
+║ Main RAM          SIMM3+4: none                         FAIL ║
+║   SIMM3+4: no SIMM answers                                   ║
+║   not tested: SIMM1+2                                        ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

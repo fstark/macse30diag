@@ -10,7 +10,7 @@ fault: via_high_add(2, 9, -16)
 ║ VIA1              registers, interrupt, timer 8011        OK ║
 ║ VIA2              registers, interrupt, timer 12107     FAIL ║
 ║   timer counts 12107 per loop, expected about 8011           ║
-║ Main RAM          A: 4 x 1M   B: 4 x 1M                   OK ║
+║ Main RAM          SIMM3+4: 4 x 1MB   SIMM1+2: 4 x 1MB     OK ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

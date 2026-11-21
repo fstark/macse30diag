@@ -16,6 +16,12 @@ would read its codebase.
 
 ## Ground Rules
 
+- **The user first.**  Every line the ROM prints is read by someone
+  with the board in front of them and no Apple document at hand (see
+  AGENTS.md, "The user first").  Name things as the board or the chip
+  prints them, give every number its unit, and use no internal name.
+  Before writing the Report section, read each line as that person:
+  could they act on it?
 - **Vocabulary.**  Read `GLOSSARY.md` at the repo root if it exists.
   Use its terms in the design and in every line the ROM prints.
 - **Spec.**  Read the milestone spec and `docs/SPEC.md` in full.  The
@@ -135,7 +141,9 @@ Check, line by line:
 - Every hardware access is cited, or in the unverified list.
 - Every test uses only what an earlier ladder step proved.
 - Every wait is bounded.
-- Every report line fits the 60 columns inside the frame and uses
+- Every report line reads clearly to someone with the board in front of
+  them, names things as the board or the chip prints them, fits the 60
+  columns inside the frame, and uses
   glossary terms.
 - Every evidence line is printed by one MAME case, or the design says
   why no tap can inject it.

@@ -8,7 +8,7 @@ ram: 2M
 ║ Video RAM         64K                                     OK ║
 ║ VIA1              registers, interrupt, timer 8011        OK ║
 ║ VIA2              registers, interrupt, timer 8011        OK ║
-║ Main RAM          A: 4 x 256K   B: 4 x 256K               OK ║
+║ Main RAM          SIMM3+4: 4 x 256K   SIMM1+2: 4 x 256K   OK ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

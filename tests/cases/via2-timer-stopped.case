@@ -10,7 +10,7 @@ fault: via_silent_regs(2, {8, 9}, 0xFF)
 ║ VIA2              registers, timers, interrupt          FAIL ║
 ║   timer 2 does not count                                     ║
 ║   not tested: interrupt                                      ║
-║ Main RAM          A: 4 x 1M   B: 4 x 1M                   OK ║
+║ Main RAM          SIMM3+4: 4 x 1MB   SIMM1+2: 4 x 1MB     OK ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

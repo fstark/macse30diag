@@ -11,7 +11,11 @@ static const char *const sockets[2][4] = {
     { "SIMM3A", "SIMM3B", "SIMM4A", "SIMM4B" },     /* bank A: D0-7 ... D24-31 */
     { "SIMM1A", "SIMM1B", "SIMM2A", "SIMM2B" },     /* bank B */
 };
-static const char *const simm_size[4] = { "256K", "1M", "4M", "16M" };
+/* As the board and the modules say: the board prints SIMM1 to SIMM4, one
+   label per pair of sockets; bank A is SIMM3+4, bank B SIMM1+2. A SIMM's
+   size as it is sold. */
+static const char *const bank_name[2] = { "SIMM3+4: ", "SIMM1+2: " };
+static const char *const simm_size[4] = { "256K", "1MB", "4MB", "16MB" };
 
 static volatile uint32_t *at(uint32_t a)
 {
@@ -201,7 +205,7 @@ void ram_test(const struct result *v1, const struct result *v2, struct ram_resul
     icache(0);
 }
 
-/* "A: 4 x 1M", "B: empty" */
+/* "SIMM3+4: 4 x 1MB", "SIMM1+2: empty" */
 static char *put_bank(char *p, const char *name, const struct bank *b)
 {
     p = put_str(p, name);
@@ -244,7 +248,7 @@ static unsigned count8(uint32_t bits, unsigned lane)
 static void bank_evidence(const struct bank *b, unsigned which)
 {
     char line[64], *p;
-    const char *bank = which ? "Bank B: " : "Bank A: ";
+    const char *bank = bank_name[which];
     uint32_t zero = b->zero, one = b->one, pair = 0;
     unsigned lane, k, shown = 0, total = 0;
 
@@ -330,14 +334,14 @@ int ram_report(const struct ram_result *r)
         return 0;
     }
     if (!r->a.present) {
-        report_line("Main RAM", "A: none", "FAIL");
-        evidence("Bank A: no SIMM answers");
-        evidence("not tested: bank B");
+        report_line("Main RAM", "SIMM3+4: none", "FAIL");
+        evidence("SIMM3+4: no SIMM answers");
+        evidence("not tested: SIMM1+2");
         return 1;
     }
-    p = put_bank(found, "A: ", &r->a);
+    p = put_bank(found, bank_name[0], &r->a);
     p = put_str(p, "   ");
-    put_bank(p, "B: ", &r->b);
+    put_bank(p, bank_name[1], &r->b);
     fail = bank_fault(&r->a) || bank_fault(&r->b);
     report_line("Main RAM", found, fail ? "FAIL" : "OK");
     bank_evidence(&r->a, 0);

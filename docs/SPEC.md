@@ -57,6 +57,7 @@ Decided by Fred ([docs/m3-ram/RAM.md](m3-ram/RAM.md)):
 - Inside a SIMM, data bits are the SIMM's own; address lines are the CPU's.
 - Main RAM runs only when both VIAs' register and data lines passed; otherwise SKIPPED, `needs VIA1` (or VIA2).
 - The sockets are named as on the schematic, SIMM1A to SIMM4B; the board prints one label per pair.
+- **On the screen, a bank is named by its labels** (2026-11-21): `SIMM3+4` (Apple's bank A) and `SIMM1+2` (bank B), with SIMM sizes as sold (`256K`, `1MB`, `4MB`, `16MB`). Nothing on the board says A or B. Which socket of a pair is `SIMMnA` is settled in M7, and its name may then change to the socket's position.
 - The MAME cases run at 8 MB unless they say otherwise; one case per other size: 1, 2, 4, 5, 16 and 128 MB.
 
 ## Rules
@@ -110,9 +111,9 @@ An open line does not read as 0. It reads as what was last on the bus, which can
 ║ Video RAM         64K                                     OK ║
 ║ VIA1              registers, timers, interrupt            OK ║
 ║ VIA2              registers, timers, interrupt            OK ║
-║ Main RAM          A: 4 x 1M   B: 4 x 256K               FAIL ║
-║   Bank A, SIMM 3: data bit 5 reads 1 whatever is written     ║
-║   Bank B: address line 7 has no effect                       ║
+║ Main RAM          SIMM3+4: 4 x 1MB   SIMM1+2: 4 x 256K  FAIL ║
+║   SIMM3A: data bit 5 reads 1 whatever is written             ║
+║   SIMM1+2: address line 7 has no effect                      ║
 ║ SCC               registers, interrupt                    OK ║
 ║ SCSI              registers                             FAIL ║
 ║   Data bit 7 reads 0 whatever is written                     ║
@@ -236,10 +237,10 @@ What only a run can settle. Each milestone adds its rows, and the last milestone
 | The VIA interrupt levels 1 and 2, and autovectors | The VIA lines, and the summary. | OK: as MAME. `arrives at level N`: the glue's levels differ. `Stopped: exception N` during the VIAs: the glue does not autovector. |
 | The SCC after power on | Any `arrives at level 4`. | The SCC, which has no reset pin, asks for an interrupt: M4 must quiet it before the VIA interrupt tests. |
 | The 6522 reset values (open point 16) | No `register line` evidence on the healthy board. | One: a register thought 0 at reset is not. |
-| Where bank B starts (open point 18) | The Main RAM line on a board with both banks full. | Both sizes right: the probing works on the real glue. B wrong or empty: the glue puts bank B elsewhere. |
+| Where bank B starts (open point 18) | The Main RAM line on a board with all eight sockets filled. | Both sizes right: the probing works on the real glue. SIMM1+2 wrong or empty: the glue puts that bank elsewhere. |
 | Which socket of a pair is A | Pull one SIMM of a pair, run. | `SIMMnA` or `SIMMnB: missing or dead` names the socket pulled: write it in the glossary. |
-| An empty bank B (open point 19) | A board with only bank A full. | `B: empty`: as designed. B with sizes, or a failing bank B: a floating bus was read as RAM. |
-| 128 MB | Fred's 128 MB board. | `A: 4 x 16M   B: 4 x 16M`. |
+| An empty bank B (open point 19) | A board with only SIMM3 and SIMM4 filled. | `SIMM1+2: empty`: as designed. Sizes for SIMM1+2, or a failure there: a floating bus was read as RAM. |
+| 128 MB | Fred's 128 MB board. | `SIMM3+4: 4 x 16MB   SIMM1+2: 4 x 16MB`. |
 | Several boards | Fred's SE/30s with different RAM. | Each Main RAM line matches its SIMMs. |
 
 ## Milestones

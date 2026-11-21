@@ -185,28 +185,28 @@ for j: write q at base+2^j ; if (read(base) ^ p) & G: lines_bad |= 1<<j ; write 
 
 | Line | When |
 |---|---|
-| `Main RAM          A: 4 x 1M   B: 4 x 1M                   OK` | both banks sized, no fault |
-| `Main RAM          A: 4 x 1M   B: empty                    OK` | bank B empty |
-| `Main RAM          A: 4 x 1M   B: 4 x 1M                 FAIL` | a fault |
-| `Main RAM          A: none                               FAIL` | bank A absent |
+| `Main RAM          SIMM3+4: 4 x 1MB   SIMM1+2: 4 x 1MB     OK` | both banks sized, no fault |
+| `Main RAM          SIMM3+4: 4 x 1MB   SIMM1+2: empty       OK` | bank B empty |
+| `Main RAM          SIMM3+4: 4 x 1MB   SIMM1+2: 4 x 1MB   FAIL` | a fault |
+| `Main RAM          SIMM3+4: none                         FAIL` | bank A absent |
 | `Main RAM          needs VIA1                         SKIPPED` | VIA1 failed (`needs VIA2`, `needs VIA1 and VIA2`) |
 
-SIMM sizes are `256K`, `1M`, `4M`, `16M`. The longest found text, `A: 4 x 256K   B: 4 x 256K`, ends at column 42.
+On the screen, a bank is named by the board's labels of its sockets: `SIMM3+4` (bank A), `SIMM1+2` (bank B); a SIMM's size as it is sold: `256K`, `1MB`, `4MB`, `16MB`. The longest found text, `SIMM3+4: 4 x 256K   SIMM1+2: 4 x 256K`, ends at column 54, before `FAIL` at 56.
 
 **Evidence lines**, two spaces of indent, bank A's then bank B's, each bank in this order:
 
 | Line | When |
 |---|---|
-| `  Bank A: no SIMM answers` | bank A absent |
-| `  not tested: bank B` | bank A absent |
+| `  SIMM3+4: no SIMM answers` | bank A absent |
+| `  not tested: SIMM1+2` | bank A absent |
 | `  SIMM3A data bit 2 and SIMM3B data bit 6 move together` | the pair |
 | `  SIMM3A: missing or dead` | all 8 of its bits fail |
 | `  SIMM3A: data bit 5 reads 0 whatever is written` | one bit, reads 0 (`reads 1`: one bit reads 1) |
 | `  SIMM3A: data bit 7 does not follow writes` | one bit, both ways, not of the pair |
 | `  SIMM3A: data bits 1, 5 read 0` | several bits, all read 0 (`read 1`, `do not follow writes`) |
 | `  SIMM3A: data bits 1, 5, 7 fail` | several bits of different kinds |
-| `  Bank A: address line 9 has no effect` | each line: all of them up to 5, else the first 4 |
-| `  Bank A: and 2 more address lines fail` | more than 5 lines |
+| `  SIMM3+4: address line 9 has no effect` | each line: all of them up to 5, else the first 4 |
+| `  SIMM3+4: and 2 more address lines fail` | more than 5 lines |
 
 - One line per SIMM: the pair's bits are left out of it, as in M1.
 - The longest: `  SIMM3A: data bits 0, 1, 2, 3, 4, 5, 6 do not follow writes`, 60 columns.
@@ -254,21 +254,21 @@ Writes go to main RAM and to VIA1 port A (PA4 only) and VIA2 port A (PA6-7 only)
 
 | Case | RAM | Faults | Rows that differ from clean |
 |---|---|---|---|
-| `clean` | 8M | none | 8 `RAM_OK(A: 4 x 1M   B: 4 x 1M)` |
-| `ram-1m` | 1M | none | 8 `RAM_OK(A: 4 x 256K   B: empty)` |
-| `ram-2m` | 2M | none | 8 `RAM_OK(A: 4 x 256K   B: 4 x 256K)` |
-| `ram-4m` | 4M | none | 8 `RAM_OK(A: 4 x 1M   B: empty)` |
-| `ram-5m` | 5M | none | 8 `RAM_OK(A: 4 x 1M   B: 4 x 256K)` |
-| `ram-16m` | 16M | none | 8 `RAM_OK(A: 4 x 4M   B: empty)` |
-| `ram-128m` | 128M | none | 8 `RAM_OK(A: 4 x 16M   B: 4 x 16M)` |
+| `clean` | 8M | none | 8 `RAM_OK(SIMM3+4: 4 x 1MB   SIMM1+2: 4 x 1MB)` |
+| `ram-1m` | 1M | none | 8 `RAM_OK(SIMM3+4: 4 x 256K   SIMM1+2: empty)` |
+| `ram-2m` | 2M | none | 8 `RAM_OK(SIMM3+4: 4 x 256K   SIMM1+2: 4 x 256K)` |
+| `ram-4m` | 4M | none | 8 `RAM_OK(SIMM3+4: 4 x 1MB   SIMM1+2: empty)` |
+| `ram-5m` | 5M | none | 8 `RAM_OK(SIMM3+4: 4 x 1MB   SIMM1+2: 4 x 256K)` |
+| `ram-16m` | 16M | none | 8 `RAM_OK(SIMM3+4: 4 x 4MB   SIMM1+2: empty)` |
+| `ram-128m` | 128M | none | 8 `RAM_OK(SIMM3+4: 4 x 16MB   SIMM1+2: 4 x 16MB)` |
 | `simm3a-bit5` | 8M | `ram_stuck(0, 0x3FFFFF, 5, 0)` | 8 FAIL; 9 `  SIMM3A: data bit 5 reads 0 whatever is written`; 40 `1 fault.` |
 | `simm3a-mixed` | 8M | `ram_stuck(…A, 1, 0)`, `ram_stuck(…A, 5, 0)`, `ram_stuck(…A, 7, 1)` | 9 `  SIMM3A: data bits 1, 5, 7 fail` |
 | `simm2b-dead` | 8M | `ram_dead(0x400000, 0x7FFFFF, 3, 0xFF)` | 9 `  SIMM2B: missing or dead` |
 | `simm-short` | 8M | `ram_follow(0, 0x3FFFFF, 14, 2)` | 9 `  SIMM3A data bit 2 and SIMM3B data bit 6 move together` |
-| `bank-a-dead` | 8M | `ram_dead(…A, n, 0)` for n = 0 to 3 | 8 `Main RAM          A: none` … `FAIL`; 9 `  Bank A: no SIMM answers`; 10 `  not tested: bank B` |
-| `bank-a-line9` | 8M | `ram_alias(0, 0x3FFFFF, 9)` | 9 `  Bank A: address line 9 has no effect` |
-| `bank-b-line12` | 8M | `ram_alias(0x400000, 0x7FFFFF, 12)` | 9 `  Bank B: address line 12 has no effect` |
-| `bank-a-many-lines` | 8M | `ram_alias(…A, k)` for k = 3 to 8 | 9 to 12 lines 3 to 6; 13 `  Bank A: and 2 more address lines fail` |
+| `bank-a-dead` | 8M | `ram_dead(…A, n, 0)` for n = 0 to 3 | 8 `Main RAM          SIMM3+4: none` … `FAIL`; 9 `  SIMM3+4: no SIMM answers`; 10 `  not tested: SIMM1+2` |
+| `bank-a-line9` | 8M | `ram_alias(0, 0x3FFFFF, 9)` | 9 `  SIMM3+4: address line 9 has no effect` |
+| `bank-b-line12` | 8M | `ram_alias(0x400000, 0x7FFFFF, 12)` | 9 `  SIMM1+2: address line 12 has no effect` |
+| `bank-a-many-lines` | 8M | `ram_alias(…A, k)` for k = 3 to 8 | 9 to 12 lines 3 to 6; 13 `  SIMM3+4: and 2 more address lines fail` |
 
 `needs VIA2` is shown by M2's `via2-stuck-1`, which gains the Main RAM line.
 | earlier cases | 8M | as before | title 0.3; when both VIAs' lines passed, the Main RAM line of `clean`; when one failed, `needs VIAn` SKIPPED after the VIA lines; the video RAM cases and `exception` as before |
@@ -291,6 +291,6 @@ Writes go to main RAM and to VIA1 port A (PA4 only) and VIA2 port A (PA6-7 only)
 |---|---|---|
 | Where bank B starts (unverified fact 1) | The Main RAM line on a board with both banks full. | Both sizes right: the probing works on the real glue. B wrong or empty: the glue puts bank B elsewhere; read its address from the Guide again. |
 | Which socket of a pair is A (unverified fact 2) | Pull one SIMM of a pair, run. | `SIMMnA: missing or dead` or `SIMMnB`: the socket pulled is that one. Write it down in the glossary. |
-| An empty bank B (unverified fact 3) | A board with only bank A full. | `B: empty`: as designed (a bus error, a mirror and a floating bus all read as empty). B with sizes, or a failing bank B: a floating bus was read as RAM; look at its evidence lines. |
-| 128 MB (unverified fact 4) | Fred's 128 MB board. | `A: 4 x 16M   B: 4 x 16M`. |
+| An empty bank B (unverified fact 3) | A board with only SIMM3 and SIMM4 filled. | `SIMM1+2: empty`: as designed (a bus error, a mirror and a floating bus all read as empty). B with sizes, or a failing bank B: a floating bus was read as RAM; look at its evidence lines. |
+| 128 MB (unverified fact 4) | Fred's 128 MB board. | `SIMM3+4: 4 x 16MB   SIMM1+2: 4 x 16MB`. |
 | Several boards | Fred's SE/30s with different RAM. | Each Main RAM line matches its SIMMs. |

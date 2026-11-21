@@ -41,8 +41,8 @@ A RAM module of the SE/30. On the Mac's screen the word always has this meaning.
 _Avoid_: RAM stick, module
 
 **Bank**:
-Four SIMMs that the CPU sees as one 32-bit wide block of main RAM. Bank A (sockets SIMM3 and SIMM4) starts at address 0; bank B (SIMM1 and SIMM2) follows it, or is empty.
-_Avoid_: row, group
+Four SIMMs that the CPU sees as one 32-bit wide block of main RAM. Bank A (sockets SIMM3 and SIMM4) starts at address 0; bank B (SIMM1 and SIMM2) follows it, or is empty. A word for the docs: on the screen a bank is named by its labels, SIMM3+4 or SIMM1+2.
+_Avoid_: row, group; "bank A" on the screen
 
 **Socket**:
 One SIMM's place on the board, named as on the schematic: SIMM3A, SIMM3B and so on. The board prints one label (SIMM3) for each pair.

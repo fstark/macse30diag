@@ -8,7 +8,7 @@ fault: ram_dead(0x400000, 0x7FFFFF, 3, 0xFF)
 ║ Video RAM         64K                                     OK ║
 ║ VIA1              registers, interrupt, timer 8011        OK ║
 ║ VIA2              registers, interrupt, timer 8011        OK ║
-║ Main RAM          A: 4 x 1M   B: 4 x 1M                 FAIL ║
+║ Main RAM          SIMM3+4: 4 x 1MB   SIMM1+2: 4 x 1MB   FAIL ║
 ║   SIMM2B: missing or dead                                    ║
 ║                                                              ║
 ║                                                              ║
