@@ -1,0 +1,44 @@
+fault: scsi_short(0, 3, 0, 4)
+---
+╔══════════════════════════════════════════════════════════════╗
+║ SE/30 DIAG 0.4                                               ║
+╟──────────────────────────────────────────────────────────────╢
+║ CPU and ROM       code is running                          ✓ ║
+║ ROM checksum      {STORED}                                 ✓ ║
+║ Video RAM         64K in UC6, UC7                          ✓ ║
+║ VIA1 UK12         registers, interrupt, clock 783 kHz      ✓ ║
+║ VIA2 UK11         registers, interrupt, clock 783 kHz      ✓ ║
+║ Main RAM          SIMM3+4: 4 x 1MB   SIMM1+2: 4 x 1MB      ✓ ║
+║ SCC UG12          registers, interrupt, clock 3.68 MHz     ✓ ║
+║ SCSI UI12         registers, bus lines                     × ║
+║   bus lines DB3 and DB4 move together (J4 pins 10, 23)       ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+╟──────────────────────────────────────────────────────────────╢
+║ 1 fault. Nothing more is tested in this version.             ║
+╚══════════════════════════════════════════════════════════════╝

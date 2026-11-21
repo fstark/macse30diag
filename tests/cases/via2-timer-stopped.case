@@ -12,7 +12,7 @@ fault: via_silent_regs(2, {8, 9}, 0xFF)
 ║   not tested: interrupt                                      ║
 ║ Main RAM          SIMM3+4: 4 x 1MB   SIMM1+2: 4 x 1MB      ✓ ║
 ║ SCC UG12          registers, interrupt, clock 3.68 MHz     ✓ ║
-║                                                              ║
+║ SCSI UI12         registers, bus lines                     ✓ ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

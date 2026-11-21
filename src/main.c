@@ -2,7 +2,7 @@
    See docs/m2-vias/VIAS_DESIGN.md, section 5.2. */
 #include "diag.h"
 
-static struct result r1, r2, rs;
+static struct result r1, r2, rs, rz;
 static struct ram_result rr;
 
 void c_main(int rom_fault)
@@ -23,6 +23,9 @@ void c_main(int rom_fault)
     walk(&scc_chip, &rs);
     scc_chip.extra(&scc_chip, &rs);
     faults += chip_report(&scc_chip, &rs);
+    walk(&scsi_chip, &rz);
+    scsi_chip.extra(&scsi_chip, &rz);
+    faults += chip_report(&scsi_chip, &rz);
     summary(faults);
     stop();
 }

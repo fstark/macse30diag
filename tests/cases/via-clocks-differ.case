@@ -13,7 +13,7 @@ fault: via_high_add(2, 9, -2)
 ║   clock 833 kHz, VIA1's 783 kHz                              ║
 ║ Main RAM          SIMM3+4: 4 x 1MB   SIMM1+2: 4 x 1MB      ✓ ║
 ║ SCC UG12          registers, interrupt, clock 3.68 MHz     ✓ ║
-║                                                              ║
+║ SCSI UI12         registers, bus lines                     ✓ ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

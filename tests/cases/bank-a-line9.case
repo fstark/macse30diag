@@ -11,7 +11,7 @@ fault: ram_alias(0, 0x3FFFFF, 9)
 ║ Main RAM          SIMM3+4: 4 x 1MB   SIMM1+2: 4 x 1MB      × ║
 ║   SIMM3+4: address line 9 has no effect                      ║
 ║ SCC UG12          registers, interrupt, clock 3.68 MHz     ✓ ║
-║                                                              ║
+║ SCSI UI12         registers, bus lines                     ✓ ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

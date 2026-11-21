@@ -12,7 +12,7 @@ fault: via_alias(2, 3)
 ║   not tested: data lines, timers, interrupt                  ║
 ║ Main RAM          not tested: needs VIA2                   – ║
 ║ SCC UG12          registers, interrupt, clock 3.68 MHz     ✓ ║
-║                                                              ║
+║ SCSI UI12         registers, bus lines                     ✓ ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

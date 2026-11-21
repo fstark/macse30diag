@@ -11,7 +11,7 @@ fault: scc_write(2, 0x0A, 0x02)
 ║ Main RAM          SIMM3+4: 4 x 1MB   SIMM1+2: 4 x 1MB      ✓ ║
 ║ SCC UG12          registers, interrupt, clock 3.68 MHz     × ║
 ║   interrupt never arrives                                    ║
-║                                                              ║
+║ SCSI UI12         registers, bus lines                     ✓ ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

@@ -13,7 +13,7 @@ fault: via_stuck(1, 5, 0)
 ║ Main RAM          not tested: needs VIA1                   – ║
 ║ SCC UG12          registers, interrupt, loopback           ✓ ║
 ║   not tested: clock, needs VIA1                              ║
-║                                                              ║
+║ SCSI UI12         registers, bus lines                     ✓ ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

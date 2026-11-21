@@ -11,7 +11,7 @@ fault: ram_dead(0x400000, 0x7FFFFF, 3, 0xFF)
 ║ Main RAM          SIMM3+4: 4 x 1MB   SIMM1+2: 4 x 1MB      × ║
 ║   SIMM2B: missing or dead                                    ║
 ║ SCC UG12          registers, interrupt, clock 3.68 MHz     ✓ ║
-║                                                              ║
+║ SCSI UI12         registers, bus lines                     ✓ ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

@@ -8,7 +8,7 @@ Spec: [SCC_SCSI.md](SCC_SCSI.md)
 | 1 | One walk for every chip: access through rd/wr; bench faults for the SCC and SCSI | Done 2026-11-21 |
 | 2 | The serial chip: reset, registers, its line | Done 2026-11-21 |
 | 3 | The serial chip: clock, interrupt, loopback | Done 2026-11-21 |
-| 4 | The SCSI chip: registers and bus lines | |
+| 4 | The SCSI chip: registers and bus lines | Done 2026-11-21 |
 | 5 | Docs, for the real SE/30, and the picture | |
 
 Build gate: `make`
@@ -37,6 +37,13 @@ Test gate:  `make test`
 - **`VIA_TICKS` recalibrated to 8 025** (from 8 011): sharing the VIA's counter reader with `scc.c` (`via_counter`, no longer inlined) moved MAME's count over the loop by 14. The design defines `VIA_TICKS` as MAME's own count; the clean screen reads 783 kHz again. Two derived values moved by 1 kHz: `via1-timers-differ` and `via2-rate` read 1183 kHz (was 1184), and timer 1 783 kHz (was 784). The count is read from MAME's memory (`r1.t2`), not guessed.
 - **Time**: the report ends at 0.970 s of emulated time (0.915 s before): the serial tests take about 55 ms. `SECONDS` stays 2.
 - 47 cases pass.
+
+**Phase 4** (2026-11-21):
+
+- All 53 cases passed at their first execution: the 6 SCSI cases, and every earlier one with the SCSI line. The VIA counts did not move this time.
+- **One wording fix, found by looking at the picture**: with a single line on, the advice reads `if it stays on, it is` / `stuck on; then the shorts are tested too` (the design had only the plural). `scsi-unterminated` expects the singular.
+- The bus result keeps up to 6 pairs (`pair_a`, `pair_b`) and the lines that stay off; the line names and their DB-25 pins are tables in `scsi.c`.
+- **Time**: the report ends at 0.974 s of emulated time: the SCSI test takes about 4 ms. `SECONDS` stays 2.
 
 ---
 
@@ -131,7 +138,7 @@ Every case: title `SE/30 DIAG 0.4` (`report.S`). Nothing else changes.
 
 ### Fence
 
-- [ ] `make test` passes, 54 cases
+- [ ] `make test` passes, 53 cases
 - [ ] Commit: `"m4: phase 4 — the SCSI chip"`
 
 ---

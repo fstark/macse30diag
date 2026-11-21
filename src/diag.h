@@ -80,6 +80,11 @@ struct result {
     uint8_t  irq_why, irq_level; /* which interrupt line, and the level seen */
     uint32_t clock100;           /* the SCC's clock, in 100 Hz units; 0 when not measured */
     uint8_t  clock_why, loop_why, loop_sent, loop_got;   /* the SCC's findings */
+    uint32_t bus_idle_on;        /* SCSI: lines on with nothing driving them */
+    uint32_t bus_off;            /* SCSI: lines that stay off when driven */
+    uint8_t  bus_driven_only;    /* SCSI: not terminated: only driving was tested */
+    uint8_t  npairs;             /* SCSI: lines that move together */
+    uint8_t  pair_a[6], pair_b[6];
 };
 
 enum { WHY_T1_STOPPED = 1, WHY_DISAGREE = 2, WHY_RATE = 4, WHY_OTHER_VIA = 8 };
@@ -102,6 +107,7 @@ extern const struct chip via1_chip, via2_chip;
 /* scc.c, scsi.c */
 extern const struct chip scc_chip;
 extern const struct result *scc_via1;    /* VIA1's result: is its timer 2 usable */
+extern const struct chip scsi_chip;
 void scc_reset(void);
 extern const uint32_t via_ticks;     /* MAME's count per loop: the rate's reference */
 uint32_t via_khz(uint32_t t);        /* that count as the VIA clock, in kHz */
