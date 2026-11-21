@@ -134,6 +134,29 @@ probe_write32:
         moveq   #0,%d0
         rts
 
+| int probe_call(void (*fn)(void *), void *arg): fn(arg) as one probe: 0, or
+| -1 when a bus error or an exception came during it. probe_sp holds a return
+| address into probe_call, so probe_fault's rts lands on the restoring code
+| and the caller's registers come back either way. fn must call no probe_*:
+| each sets probe_sp and clears probe_active.
+| See docs/m6-passes/PASSES_DESIGN.md, section 4.
+        .globl  probe_call
+probe_call:
+        movem.l %d2-%d7/%a2-%a6,-(%sp)
+        move.l  48(%sp),%a0             | fn: after 11 registers and the return address
+        move.l  52(%sp),%d0             | arg
+        bsr     1f
+        movem.l (%sp)+,%d2-%d7/%a2-%a6
+        rts
+1:      move.l  %sp,probe_sp
+        st      probe_active
+        move.l  %d0,-(%sp)
+        jsr     (%a0)
+        addq.l  #4,%sp
+        sf      probe_active
+        moveq   #0,%d0
+        rts
+
 | void icache(int on): the instruction cache on (cleared first) or off.
         .globl  icache
 icache: moveq   #0x0008,%d0             | CACR: clear the cache, disabled

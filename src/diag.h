@@ -240,6 +240,16 @@ struct vcheck_result {
 void vcheck(struct vcheck_result *r);
 int  vcheck_report(const struct vcheck_result *r);     /* row 5 and its evidence; 1 if a fault */
 
+/* cells.c: the cell test, a slice after each pass, and its RAM zone.
+   See docs/m6-passes/PASSES_DESIGN.md, sections 5.5, 6.3 and 6.4. */
+void cells_slice(const struct ram_result *now, void (*redraw)(void));
+void cells_zone(void);              /* the zone between two slices */
+int  cells_fault(void);             /* a wrong read, or a bank that stopped answering */
+void cells_report(void);            /* its evidence lines, under Main RAM */
+
+/* crt.S: fn(arg) as one probe: 0, or -1 on a bus error or exception in it */
+int  probe_call(void (*fn)(void *), void *arg);
+
 /* lib.c: GCC may call these even in a freestanding build. */
 void *memset(void *d, int c, unsigned long n);
 void *memcpy(void *d, const void *s, unsigned long n);

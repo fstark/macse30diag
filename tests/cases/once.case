@@ -39,7 +39,7 @@ fault: in_pass(2, 2, function() scsi_force(4, 7, 0) end)
 ║                                                              ║
 ║                                                              ║
 ╟──────────────────────────────────────────────────────────────╢
-║ RAM cells: start after the first pass                        ║
+║ RAM cells, pass 1: paused            4.0 of 8 MB  █████░░░░░ ║
 ╟──────────────────────────────────────────────────────────────╢
 ║ No fault. The tests repeat until power off.                  ║
 ╚══════════════════════════════════════════════════════════════╝

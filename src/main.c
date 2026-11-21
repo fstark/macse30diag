@@ -28,7 +28,39 @@ static uint8_t first_drives;
 
 #define CAPTURE(report)     (capture_begin(&now), (void)(report), capture_end())
 
-static int one_pass(int rom_fault)
+static int rom_fault;
+
+/* Main RAM's line: a cross too when the cell test found a fault, its lines
+   after the line test's (design 6.3). */
+static int draw_ram(void)
+{
+    int fault = draw_kept(&kr, cells_fault());
+
+    cells_report();
+    return fault;
+}
+
+/* Every kept result drawn again, in the report's order: the cell test found
+   something. A row written with the same text does not change. */
+static void redraw(void)
+{
+    static struct kept *const order[] = { &k1, &k2 };
+    static struct kept *const rest[] = { &ks, &kz, &ksnd, &ksw, &krt, &kad, &kfp, &kvr };
+    int faults = rom_fault;
+    unsigned i;
+
+    report_begin();
+    faults += draw_kept(&kvc, 0);
+    for (i = 0; i < 2; i++)
+        faults += draw_kept(order[i], 0);
+    faults += draw_ram();
+    for (i = 0; i < sizeof rest / sizeof rest[0]; i++)
+        faults += draw_kept(rest[i], 0);
+    report_end();
+    summary(faults);
+}
+
+static int one_pass(void)
 {
     int faults = rom_fault;
 
@@ -53,9 +85,9 @@ static int one_pass(int rom_fault)
     faults += draw_kept(&k2, 0);
 
     ram_test(&r1, &r2, &rr);
-    CAPTURE(ram_report(&rr, 0));
-    keep(&kr, &now, 0);
-    faults += draw_kept(&kr, 0);
+    CAPTURE(ram_report(&rr, 0));           /* its tally: the line test only */
+    keep(&kr, &now, cells_fault());
+    faults += draw_ram();
 
     scc_via1 = &r1;
     walk(&scc_chip, &rs);
@@ -112,15 +144,19 @@ static int one_pass(int rom_fault)
     return faults;
 }
 
-void c_main(int rom_fault)
+void c_main(int fault)
 {
+    rom_fault = fault;
     kvc.ran = 1;                           /* video RAM's power-on test passed */
     zone_frame();
-    zone_text("RAM cells: start after the first pass", "");
+    cells_zone();                          /* "RAM cells: start after the first pass" */
     for (pass_number = 1;; pass_number++) {
         title_pass(pass_number);
-        summary(one_pass(rom_fault));
+        if (pass_number > 1)
+            cells_zone();                  /* paused */
+        summary(one_pass());
         if (pass_number == pass_limit)
             stop();
+        cells_slice(&rr, redraw);
     }
 }

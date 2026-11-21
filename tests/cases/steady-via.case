@@ -39,7 +39,7 @@ fault: via_stuck(1, 3, 0)
 ║                                                              ║
 ║                                                              ║
 ╟──────────────────────────────────────────────────────────────╢
-║ RAM cells: start after the first pass                        ║
+║ RAM cells: not tested: needs Main RAM                        ║
 ╟──────────────────────────────────────────────────────────────╢
 ║ 1 fault. The tests repeat until power off.                   ║
 ╚══════════════════════════════════════════════════════════════╝
