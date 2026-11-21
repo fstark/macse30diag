@@ -4,7 +4,7 @@ fault: ram_dead(0, 0x3FFFFF, 2, 0)
 fault: ram_dead(0, 0x3FFFFF, 3, 0)
 ---
 ╔══════════════════════════════════════════════════════════════╗
-║ SE/30 DIAG 0.4                                               ║
+║ SE/30 DIAG 0.5                                               ║
 ╟──────────────────────────────────────────────────────────────╢
 ║ CPU and ROM       code is running                          ✓ ║
 ║ ROM checksum      {STORED}                                 ✓ ║

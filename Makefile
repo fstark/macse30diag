@@ -8,16 +8,22 @@ OBJCOPY := $(CROSS)objcopy
 MAME    ?= mame
 PYTHON  ?= $(if $(wildcard venv/bin/python3),venv/bin/python3,python3)
 
-# Fallbacks for the two Apple ROMs MAME asks for but M1 never needs: paths to
-# Fred's own se30vrom.uk6 (video ROM) and 342s0440-b.bin (ADB modem firmware).
+# The two Apple ROMs MAME asks for, never committed. MAME runs the ADB
+# controller's own firmware (342s0440-b.bin): the tests need it, from apple/
+# or ADBROM=. The video ROM is our stand-in (tools/vrom.py) unless VROM= names
+# another; Fred's apple/se30vrom.uk6 is used by the vrom-real case only.
+# docs/m5-rest/REST_DESIGN.md, section 8.
+APPLE    := apple
 VROM     ?=
-ADBROM   ?=
+ADBROM   ?= $(wildcard $(APPLE)/342s0440-b.bin)
+REALVROM := $(wildcard $(APPLE)/se30vrom.uk6)
 # Extra options for make run, such as -str 3.
 MAMEFLAGS ?=
 
 B       := build
 IMAGE   := $(B)/macse30diag.rom
 ROMDIR  := $(B)/roms/macse30
+REALDIR := $(B)/roms-real/macse30
 
 SRCS    := src/start.S src/crc.S src/vram.S src/text.S src/report.S src/crt.S
 CSRCS   := src/main.c src/text.c src/lib.c src/walk.c src/via.c src/ram.c src/scc.c src/scsi.c
@@ -30,7 +36,7 @@ CFLAGS  := -m68030 -Os -std=c11 -ffreestanding -fno-builtin -fno-common \
            -Wall -Wextra -Werror -Isrc -c
 LIBGCC  := $(shell $(CC) -m68030 -print-libgcc-file-name)
 
-.PHONY: all roms test run clean
+.PHONY: all roms roms-real test run clean
 
 all: $(IMAGE)
 
@@ -60,15 +66,16 @@ $(IMAGE): $(B)/macse30diag.elf tools/crc.py
 	$(OBJCOPY) -O binary --gap-fill 0xFF --pad-to 0x40040000 $< $@
 	$(PYTHON) tools/crc.py stamp $@
 
-# The ROM set MAME loads: our image, a video ROM that MAME never reads, and
-# the ADB modem firmware, which runs NOPs from zeros and touches nothing M1 uses.
-roms: $(IMAGE)
+# The ROM set MAME loads: our image, the video ROM (the stand-in), and the ADB
+# controller's firmware (zeros when absent: ADB then does not answer, and only
+# make run works).
+roms: $(IMAGE) tools/vrom.py
 	mkdir -p $(ROMDIR)
 	cp $(IMAGE) $(ROMDIR)/97221136.rom
 ifneq ($(VROM),)
 	cp "$(VROM)" $(ROMDIR)/se30vrom.uk6
 else
-	head -c 8192 /dev/zero > $(ROMDIR)/se30vrom.uk6
+	$(PYTHON) tools/vrom.py $(ROMDIR)/se30vrom.uk6
 endif
 ifneq ($(ADBROM),)
 	cp "$(ADBROM)" $(ROMDIR)/342s0440-b.bin
@@ -76,7 +83,18 @@ else
 	head -c 1024 /dev/zero > $(ROMDIR)/342s0440-b.bin
 endif
 
-test: all roms
+# The same set with Fred's real video ROM, for the vrom-real case.
+roms-real: roms
+ifneq ($(REALVROM),)
+	mkdir -p $(REALDIR)
+	cp $(ROMDIR)/97221136.rom $(ROMDIR)/342s0440-b.bin $(REALDIR)/
+	cp "$(REALVROM)" $(REALDIR)/se30vrom.uk6
+endif
+
+test: all roms roms-real
+ifeq ($(ADBROM),)
+	$(error MAME runs the ADB controller's own firmware: put 342s0440-b.bin in $(APPLE)/)
+endif
 	$(PYTHON) tools/crc.py check $(IMAGE)
 	MAME=$(MAME) $(PYTHON) tools/bench.py
 

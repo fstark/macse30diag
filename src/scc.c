@@ -104,11 +104,6 @@ const struct result *scc_via1;
 enum { CLK_NONE, CLK_NEEDS_VIA1, CLK_NO_TICK, CLK_OFF };
 enum { LOOP_NONE, LOOP_NOTHING, LOOP_WRONG };
 
-static int via1_usable(void)
-{
-    return scc_via1 && !(scc_via1->flags & (NO_ANSWER | LINES_FAIL | DATA_FAIL | T2_STOPPED));
-}
-
 /* Wait for the timer's tick (RR3 A bit 0, channel B's external/status
    interrupt pending), then clear it (WR0 B = reset external/status). */
 static int tick(const struct chip *c)
@@ -135,7 +130,7 @@ static void clock_test(const struct chip *c, struct result *r)
 {
     uint32_t total = 0, prev, now;
     unsigned k;
-    int timed = via1_usable();
+    int timed = via1_usable(scc_via1);
 
     if (timed) {
         *chip_reg(&via1_chip, 8) = 0xFF;

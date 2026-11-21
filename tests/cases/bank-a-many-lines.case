@@ -6,7 +6,7 @@ fault: ram_alias(0, 0x3FFFFF, 7)
 fault: ram_alias(0, 0x3FFFFF, 8)
 ---
 ╔══════════════════════════════════════════════════════════════╗
-║ SE/30 DIAG 0.4                                               ║
+║ SE/30 DIAG 0.5                                               ║
 ╟──────────────────────────────────────────────────────────────╢
 ║ CPU and ROM       code is running                          ✓ ║
 ║ ROM checksum      {STORED}                                 ✓ ║

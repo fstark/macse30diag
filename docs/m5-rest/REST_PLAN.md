@@ -5,7 +5,7 @@ Spec: [REST.md](REST.md)
 
 | Phase | Description | Status |
 |-------|-------------|--------|
-| 1 | Harness: apple/, the stand-in video ROM, bench options, a probe that survives any exception, pin_evidence, title 0.5 | |
+| 1 | Harness: apple/, the stand-in video ROM, bench options, a probe that survives any exception, pin_evidence, title 0.5 | Done 2026-11-21 |
 | 2 | The sound chip: memory, registers, interrupt, sample rate, tone | |
 | 3 | The SWIM and the drives | |
 | 4 | The clock chip | |
@@ -19,7 +19,12 @@ Test gate:  `make test`
 
 ## Implementation notes
 
-(Filled in by the executor: where a phase differed from the plan, and why.)
+**Phase 1** (2026-11-21):
+
+- The real ADB firmware, now in every case, moved no earlier line: the 53 cases pass with only the title changed.
+- The stand-in's checksum is `FD658565`; `tools/vrom.py --check apple/se30vrom.uk6` gives `4F71FF1A 4F71FF1A` (computed, stored).
+- `make test` takes about 17 s (`SECONDS = 4`, was 10 s at 2).
+- Without the firmware, `make test` stops with the design's message; `make roms` and `make run` still work with zeros.
 
 ---
 

@@ -3,7 +3,7 @@ fault: via_stuck(1, 5, 0)
 fault: via_silent(2, 0)
 ---
 ╔══════════════════════════════════════════════════════════════╗
-║ SE/30 DIAG 0.4                                               ║
+║ SE/30 DIAG 0.5                                               ║
 ╟──────────────────────────────────────────────────────────────╢
 ║ CPU and ROM       code is running                          ✓ ║
 ║ ROM checksum      {CRC_RD}, expected {STORED}              × ║

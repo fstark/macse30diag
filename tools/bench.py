@@ -3,19 +3,29 @@
 
   bench.py [CASE...]   every tests/cases/*.case, or the cases named
 
-A case file is zero or more "fault: <Lua call>" lines, at most one "ram: SIZE"
-line (MAME's -ramsize, 8M when absent), a line "---", then the
-42 rows of the expected screen. {STORED} is replaced by the CRC stored in the
-image, {CRC_RD} by the CRC of the image with the case's rom_flip applied.
-In a fault line, {SYM name} is the address of symbol name, from the ELF file.
+A case file is zero or more "fault: <Lua call>" lines, then at most one of
+each of these, before a line "---" and the 42 rows of the expected screen:
+
+  ram: SIZE            MAME's -ramsize (8M when absent)
+  rtc: YYYYMMDDhhmmss  the clock chip's time (DEFAULT_RTC when absent), in UTC
+  mame: OPTIONS        more MAME options, as shell words (mame: -fdc:1 "")
+  vrom: real           Fred's video ROM (build/roms-real); skipped without it
+
+{STORED} is replaced by the CRC stored in the image, {CRC_RD} by the CRC of
+the image with the case's rom_flip and rom_long applied; {VCRC} by the stand-in
+video ROM's stored checksum, {VCRC_RD} by its checksum with the case's
+vrom_flip applied (tools/vrom.py). In a fault line, {SYM name} is the address
+of symbol name, from the ELF file.
 Each case writes build/cases/NAME/{case.lua,screen.png,screen.txt}.
-See docs/m1-hello/HELLO_DESIGN.md, section 9.
+See docs/m1-hello/HELLO_DESIGN.md, section 9, and docs/m5-rest/REST_DESIGN.md,
+section 9.
 """
 
 import concurrent.futures
 import difflib
 import os
 import re
+import shlex
 import subprocess
 import sys
 import zlib
@@ -25,16 +35,20 @@ ROOT = os.path.dirname(TOOLS)
 sys.path.insert(0, TOOLS)
 import crc  # noqa: E402
 import screen  # noqa: E402
+import vrom  # noqa: E402
 
 # Emulated seconds before the snapshot: twice the time to the summary.
-SECONDS = 2
+SECONDS = 4
 
 MAME = os.environ.get("MAME", "mame")
 DEFAULT_RAM = "8M"      # MAME's -ramsize when a case has no ram: line
+DEFAULT_RTC = "20261121140500"  # the clock chip's time when a case has no rtc: line
 IMAGE = os.path.join(ROOT, "build", "macse30diag.rom")
 ELF = os.path.join(ROOT, "build", "macse30diag.elf")
 NM = os.environ.get("NM", "m68k-elf-nm")
 ROMPATH = os.path.join(ROOT, "build", "roms")
+REAL_ROMPATH = os.path.join(ROOT, "build", "roms-real")
+REAL_VROM = os.path.join(ROOT, "apple", "se30vrom.uk6")
 CASES = os.path.join(ROOT, "tests", "cases")
 OUT = os.path.join(ROOT, "build", "cases")
 BENCH_LUA = os.path.join(ROOT, "tests", "bench.lua")
@@ -47,20 +61,23 @@ def parse(path):
         sys.exit(f"{path}: no '---' line")
     sep = lines.index("---")
     faults = []
-    ram = DEFAULT_RAM
+    opts = {"ram": DEFAULT_RAM, "rtc": DEFAULT_RTC, "mame": "", "vrom": ""}
     for line in lines[:sep]:
-        if line.startswith("fault:"):
+        key = line.split(":", 1)[0]
+        if key == "fault":
             faults.append(line[len("fault:"):].strip())
-        elif line.startswith("ram:"):
-            ram = line[len("ram:"):].strip()
+        elif key in opts and ":" in line:
+            opts[key] = line.split(":", 1)[1].strip()
         elif line.strip():
-            sys.exit(f"{path}: not a fault line: {line!r}")
+            sys.exit(f"{path}: not a case line: {line!r}")
+    if opts["vrom"] not in ("", "real"):
+        sys.exit(f"{path}: vrom: real is the only value")
     rows = lines[sep + 1:]
     while rows and rows[-1] == "":
         rows.pop()
     if len(rows) != screen.ROWS:
         sys.exit(f"{path}: {len(rows)} rows, expected {screen.ROWS}")
-    return faults, ram, rows
+    return faults, opts, rows
 
 
 def symbols():
@@ -96,12 +113,30 @@ def crc_read(image, faults):
     return zlib.crc32(bytes(data[:crc.CRC_OFFSET])) & 0xFFFFFFFF
 
 
+def vcrc_read(faults):
+    """The stand-in video ROM's checksum as the ROM computes it with the
+    case's vrom_flip(off, bit) faults applied."""
+    data = bytearray(vrom.stand_in())
+    for fault in faults:
+        for off, bit in re.findall(r"vrom_flip\(\s*(\w+)\s*,\s*(\d+)\s*\)", fault):
+            data[int(off, 0)] ^= 1 << int(bit)
+    return vrom.checksum(bytes(data))
+
+
 def run(name, image, table):
-    faults, ram, expected = parse(os.path.join(CASES, name + ".case"))
+    faults, opts, expected = parse(os.path.join(CASES, name + ".case"))
+    rompath = ROMPATH
+    if opts["vrom"] == "real":
+        if not os.path.exists(REAL_VROM):
+            return name, None, f"{name}: skipped, no {os.path.relpath(REAL_VROM, ROOT)}"
+        rompath = REAL_ROMPATH
     faults = [resolve(f, table) for f in faults]
     stored = crc.stored(image)
+    vstored = int.from_bytes(vrom.stand_in()[vrom.CRC_AT:vrom.CRC_AT + 4], "big")
     expected = [r.replace("{STORED}", f"{stored:08X}")
-                 .replace("{CRC_RD}", f"{crc_read(image, faults):08X}") for r in expected]
+                 .replace("{CRC_RD}", f"{crc_read(image, faults):08X}")
+                 .replace("{VCRC}", f"{vstored:08X}")
+                 .replace("{VCRC_RD}", f"{vcrc_read(faults):08X}") for r in expected]
 
     d = os.path.join(OUT, name)
     os.makedirs(d, exist_ok=True)
@@ -116,14 +151,15 @@ def run(name, image, table):
                 f"bench.start{{ out = {png!r}, seconds = {SECONDS},\n"
                 f"             faults = function()\n{body}\n             end }}\n")
 
-    cmd = [MAME, "macse30", "-rompath", ROMPATH,
+    cmd = [MAME, "macse30", "-rompath", rompath,
            "-video", "none", "-sound", "none", "-nothrottle", "-skip_gameinfo",
            "-noreadconfig", "-nonvram_save", "-snapview", "native", "-nosnapbilinear",
-           "-str", "60", "-ramsize", ram,
+           "-str", "60", "-ramsize", opts["ram"], "-rtc", opts["rtc"],
            "-cfg_directory", d, "-nvram_directory", d, "-snapshot_directory", d,
-           "-autoboot_script", os.path.join(d, "case.lua")]
+           "-autoboot_script", os.path.join(d, "case.lua")] + shlex.split(opts["mame"])
+    env = dict(os.environ, TZ="UTC")     # -rtc is read as local time (machine.cpp:177-235)
     try:
-        p = subprocess.run(cmd, cwd=d, capture_output=True, text=True, timeout=300)
+        p = subprocess.run(cmd, cwd=d, env=env, capture_output=True, text=True, timeout=300)
         log = p.stdout + p.stderr
     except subprocess.TimeoutExpired as e:
         log = f"timed out after {e.timeout} s\n"
@@ -150,10 +186,12 @@ def main(argv):
     with concurrent.futures.ThreadPoolExecutor(max_workers=os.cpu_count()) as pool:
         table = symbols()
         results = list(pool.map(lambda n: run(n, image, table), names))
-    failed = [n for n, ok, _ in results if not ok]
+    failed = [n for n, ok, _ in results if ok is False]
+    skipped = [n for n, ok, _ in results if ok is None]
     for _, _, report in results:
         print(report)
-    print(f"{len(names) - len(failed)} of {len(names)} cases pass")
+    ran = len(names) - len(skipped)
+    print(f"{ran - len(failed)} of {ran} cases pass" + (f", {len(skipped)} skipped" if skipped else ""))
     return 1 if failed else 0
 
 

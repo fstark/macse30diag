@@ -60,8 +60,20 @@ exc_stubs:
 | " at XXXX XXXX", the stacked PC, after N when SP is in the workspace's stack. It uses the M1 text
 | routines, which need no stack, and keeps nothing.
         .globl  exception
+| An exception during a probe, with SP in the stack, is expected, as a bus
+| error is (buserr): the probe returns -1. The FPU's probe needs it: no FPU is
+| an F-line exception (vector 11), not a bus error. The SP check keeps a crash
+| in steps 1 to 3 a crash: .bss is not cleared yet then.
+| docs/m5-rest/REST_DESIGN.md, section 4.
 exception:
-        move.w  #0x2700,%sr
+        cmpa.l  #STACK_LOW,%sp
+        blo     1f
+        cmpa.l  #STACK_TOP,%sp
+        bhi     1f
+        tst.b   probe_active
+        beq     1f
+        jmp     probe_fault
+1:      move.w  #0x2700,%sr
         moveq   #0,%d3
         move.w  %d0,%d3                 | the vector
         moveq   #0,%d5                  | 1: the PC is known

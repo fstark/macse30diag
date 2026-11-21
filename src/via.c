@@ -56,6 +56,18 @@ uint32_t via_khz(uint32_t t)
     return (t * 7834u / VIA_TICKS + 5) / 10;
 }
 
+/* What later tests need of a VIA (docs/m5-rest/REST_DESIGN.md, section 4):
+   VIA1 for its ports and its timer 2, VIA2 for its flags. */
+int via1_usable(const struct result *r)
+{
+    return r && !(r->flags & (NO_ANSWER | LINES_FAIL | DATA_FAIL | T2_STOPPED));
+}
+
+int via2_usable(const struct result *r)
+{
+    return r && !(r->flags & (NO_ANSWER | LINES_FAIL | DATA_FAIL));
+}
+
 /* A 16-bit counter: high, low, high again; if the high byte moved, the low
    byte again, with the second high. */
 uint32_t via_counter(const struct chip *c, unsigned lo, unsigned hi)

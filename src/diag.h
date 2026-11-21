@@ -36,6 +36,7 @@ char *put_str(char *p, const char *s);
 char *put_dec(char *p, uint32_t v);
 void report_line(const char *name, const char *found, const char *verdict);
 void evidence(const char *text);
+void pin_evidence(const char *pos, uint8_t pin, const char *signal, const char *what);
 void summary(int faults);
 
 /* walk.c: the register walk, for any chip of the table.
@@ -114,6 +115,8 @@ uint32_t via_khz(uint32_t t);        /* that count as the VIA clock, in kHz */
 void via_timers(const struct chip *a, struct result *ra, const struct chip *b, struct result *rb);
 void via_interrupt(const struct chip *c, struct result *r);
 uint32_t via_counter(const struct chip *c, unsigned lo, unsigned hi);   /* a 16-bit timer */
+int via1_usable(const struct result *r);   /* answered, lines and data passed, timer 2 counts */
+int via2_usable(const struct result *r);   /* answered, lines and data passed */
 
 /* ram.c: step 5. See docs/m3-ram/RAM_DESIGN.md, sections 4 to 6. */
 struct bank {
