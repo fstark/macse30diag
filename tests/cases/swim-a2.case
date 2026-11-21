@@ -16,7 +16,7 @@ fault: swim_alias(2)
 ║ SWIM UJ11         registers, drives                        × ║
 ║   register line A2 (UJ11 pin 41) has no effect               ║
 ║   not tested: data lines, drives                             ║
-║                                                              ║
+║ Clock chip UK4    1 Hz, seconds, 2026-11-21 14:05          ✓ ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

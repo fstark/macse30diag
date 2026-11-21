@@ -38,7 +38,7 @@ import screen  # noqa: E402
 import vrom  # noqa: E402
 
 # Emulated seconds before the snapshot: twice the time to the summary.
-SECONDS = 4
+SECONDS = 6
 
 MAME = os.environ.get("MAME", "mame")
 DEFAULT_RAM = "8M"      # MAME's -ramsize when a case has no ram: line

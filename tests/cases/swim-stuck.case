@@ -16,7 +16,7 @@ fault: swim_stuck(3, 0)
 ║ SWIM UJ11         registers, drives                        × ║
 ║   data bit 3 reads 0 whatever is written                     ║
 ║   not tested: drives                                         ║
-║                                                              ║
+║ Clock chip UK4    1 Hz, seconds, 2026-11-21 14:05          ✓ ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

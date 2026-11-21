@@ -158,6 +158,16 @@ struct swim_result {
 extern const struct chip swim_chip;
 void swim_test(const struct result *via1, struct swim_result *r);   /* then chip_report(&swim_chip, &r->walk) */
 
+/* rtc.c: the clock chip (UK4). REST_DESIGN.md, 5.4. */
+struct rtc_result {
+    uint8_t  needs;              /* 1: VIA1 cannot be used */
+    uint8_t  ticked, one_hz;     /* the seconds advanced; CA2 fell */
+    uint8_t  odd;                /* some read was neither 0 nor all ones */
+    uint32_t seconds;            /* the last value read, seconds since 1904 */
+};
+void rtc_test(const struct result *via1, struct rtc_result *r);
+int  rtc_report(const struct rtc_result *r);           /* draws; 1 if a fault */
+
 /* lib.c: GCC may call these even in a freestanding build. */
 void *memset(void *d, int c, unsigned long n);
 void *memcpy(void *d, const void *s, unsigned long n);

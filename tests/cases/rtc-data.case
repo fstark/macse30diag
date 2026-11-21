@@ -1,0 +1,44 @@
+fault: via_force(1, 0, 0, 1)
+---
+╔══════════════════════════════════════════════════════════════╗
+║ SE/30 DIAG 0.5                                               ║
+╟──────────────────────────────────────────────────────────────╢
+║ CPU and ROM       code is running                          ✓ ║
+║ ROM checksum      {STORED}                                 ✓ ║
+║ Video RAM         64K in UC6, UC7                          ✓ ║
+║ VIA1 UK12         registers, interrupt, clock 783 kHz      ✓ ║
+║ VIA2 UK11         registers, interrupt, clock 783 kHz      ✓ ║
+║ Main RAM          SIMM3+4: 4 x 1MB   SIMM1+2: 4 x 1MB      ✓ ║
+║ SCC UG12          registers, interrupt, clock 3.68 MHz     ✓ ║
+║ SCSI UI12         registers, bus lines                     ✓ ║
+║ Sound UE10        memory, interrupt, sample rate 22.3 kHz  ✓ ║
+║   tone played: if none was heard, check UB10, UB11, J11      ║
+║ SWIM UJ11         registers, drives on J8 and J6           ✓ ║
+║ Clock chip UK4    1 Hz, seconds, 2040-02-06 06:28          × ║
+║   seconds do not advance: UK4 pins 5-7 to VIA1 UK12          ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+╟──────────────────────────────────────────────────────────────╢
+║ 1 fault. Nothing more is tested in this version.             ║
+╚══════════════════════════════════════════════════════════════╝

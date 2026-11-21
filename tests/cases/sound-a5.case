@@ -15,7 +15,7 @@ fault: asc_alias(5)
 ║   UE10 pin 2 (A5) has no effect                              ║
 ║   not tested: interrupt, sample rate                         ║
 ║ SWIM UJ11         registers, drives on J8 and J6           ✓ ║
-║                                                              ║
+║ Clock chip UK4    1 Hz, seconds, 2026-11-21 14:05          ✓ ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

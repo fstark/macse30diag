@@ -8,7 +8,7 @@ Spec: [REST.md](REST.md)
 | 1 | Harness: apple/, the stand-in video ROM, bench options, a probe that survives any exception, pin_evidence, title 0.5 | Done 2026-11-21 |
 | 2 | The sound chip: memory, registers, interrupt, sample rate, tone | Done 2026-11-21 |
 | 3 | The SWIM and the drives | Done 2026-11-21 |
-| 4 | The clock chip | |
+| 4 | The clock chip | Done 2026-11-21 |
 | 5 | ADB | |
 | 6 | The FPU | |
 | 7 | The video ROM | |
@@ -39,6 +39,13 @@ Test gate:  `make test`
 - **The read of register 8 after a line failure follows the prototype**: only after L0 (the case where A2 stuck low enabled a drive), not after every failure as the design first said. The design is updated.
 - `swim_alias` is the prototype's model, the line stuck high; `swim_chip` has no `extra` (main calls `swim_test`, then `chip_report`).
 - 62 cases pass.
+
+**Phase 4** (2026-11-21):
+
+- The three clock cases passed at their first execution.
+- **Time**: the clean report ends at about 2.05 s of emulated time; the worst case (`rtc-1hz`, the full 1.2 s wait) at about 2.7 s. `SECONDS = 6`. `make test` takes about 19 s.
+- `struct rtc_result` gains `odd` (a read neither 0 nor all ones), which tells `no answer` from `the clock does not run`.
+- 65 cases pass.
 
 ---
 

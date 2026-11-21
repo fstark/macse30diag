@@ -19,7 +19,7 @@ fault: via_alias(1, 0)
 ║   tone played: if none was heard, check UB10, UB11, J11      ║
 ║ SWIM UJ11         registers                                ✓ ║
 ║   not tested: drives, needs VIA1                             ║
-║                                                              ║
+║ Clock chip UK4    not tested: needs VIA1                   – ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║
