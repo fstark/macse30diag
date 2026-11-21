@@ -1,0 +1,45 @@
+passes: 2
+fault: via_stuck(1, 3, 0)
+---
+╔══════════════════════════════════════════════════════════════╗
+║ SE/30 DIAG 0.6                                        PASS 2 ║
+╟──────────────────────────────────────────────────────────────╢
+║ CPU and ROM       code is running                          ✓ ║
+║ ROM checksum      {STORED}                                 ✓ ║
+║ Video RAM         64K in UC6, UC7                          ✓ ║
+║ VIA1 UK12         registers, timers, interrupt             × ║
+║   data bit 3 reads 0 whatever is written                     ║
+║   not tested: timers, interrupt                              ║
+║ VIA2 UK11         registers, interrupt, clock 783 kHz      ✓ ║
+║ Main RAM          not tested: needs VIA1                   – ║
+║ SCC UG12          registers, interrupt, loopback           ✓ ║
+║   not tested: clock, needs VIA1                              ║
+║ SCSI UI12         registers, bus lines                     ✓ ║
+║ Sound UE10        memory, interrupt                        ✓ ║
+║   not tested: sample rate, needs VIA1                        ║
+║   tone played: if none was heard, check UB10, UB11, J11      ║
+║ SWIM UJ11         registers                                ✓ ║
+║   not tested: drives, needs VIA1                             ║
+║ Clock chip UK4    not tested: needs VIA1                   – ║
+║ ADB UL11          not tested: needs VIA1                   – ║
+║ FPU UI5           registers, arithmetic                    ✓ ║
+║ Video ROM UK6     checksum {VCRC}                        ✓ ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+╟──────────────────────────────────────────────────────────────╢
+║ RAM cells: start after the first pass                        ║
+╟──────────────────────────────────────────────────────────────╢
+║ 1 fault. The tests repeat until power off.                   ║
+╚══════════════════════════════════════════════════════════════╝

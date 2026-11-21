@@ -117,7 +117,7 @@ static void wait_period(void)
     }
 }
 
-void rtc_test(const struct result *via1, struct rtc_result *r)
+void rtc_test(const struct result *via1, int protect, struct rtc_result *r)
 {
     volatile uint8_t *ifr = chip_reg(&via1_chip, 13);
     uint32_t s0, s;
@@ -146,6 +146,8 @@ void rtc_test(const struct result *via1, struct rtc_result *r)
     r->seconds = s;
     r->odd = (uint8_t)odd;
     *ifr = 0x01;
+    if (!protect)                         /* done in an earlier pass (PASSES_DESIGN.md, 5.1) */
+        return;
     begin();                              /* the one write: write protection on ($35, $80) */
     send(0x35);
     send(0x80);

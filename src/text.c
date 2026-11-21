@@ -7,6 +7,7 @@
 
 static int next_row;    /* the next free row; 0 means ROW_FIRST */
 static int overflowed;  /* a line did not fit: ROW_LAST says so */
+static struct capture *cap;     /* open: the lines go there, not on the screen */
 
 /* The frame's box characters (tools/font.py). */
 #define BOX_RULE        '\x07'
@@ -99,10 +100,45 @@ static int take_row(void)
     return next_row++;
 }
 
+/* At most n - 1 characters of s, and the end. */
+static void copy(char *d, const char *s, unsigned n)
+{
+    while (*s && n > 1) {
+        *d++ = *s++;
+        n--;
+    }
+    *d = 0;
+}
+
+void capture_begin(struct capture *c)
+{
+    memset(c, 0, sizeof *c);
+    c->row = -1;
+    cap = c;
+}
+
+void capture_end(void)
+{
+    cap = 0;
+}
+
+static void capture_line(int row, const char *name, const char *found, const char *verdict)
+{
+    cap->row = (int8_t)row;
+    cap->verdict = verdict[0];
+    copy(cap->name, name, sizeof cap->name);
+    copy(cap->found, found, sizeof cap->found);
+}
+
 /* name at column 0, found at COL_FOUND, the verdict ending at the last column */
 void report_row(int row, const char *name, const char *found, const char *verdict)
 {
     char line[COLUMNS + 1];
+
+    if (cap) {
+        capture_line(row, name, found, verdict);
+        return;
+    }
 
     blank_row(line);
     put_at(line, 0, name);
@@ -113,7 +149,13 @@ void report_row(int row, const char *name, const char *found, const char *verdic
 
 void report_line(const char *name, const char *found, const char *verdict)
 {
-    int row = take_row();
+    int row;
+
+    if (cap) {
+        capture_line(-1, name, found, verdict);
+        return;
+    }
+    row = take_row();
 
     if (row >= 0)
         report_row(row, name, found, verdict);
@@ -122,7 +164,14 @@ void report_line(const char *name, const char *found, const char *verdict)
 void evidence(const char *text)
 {
     char line[COLUMNS + 1];
-    int row = take_row();
+    int row;
+
+    if (cap) {
+        if (cap->nlines < KEPT_LINES)
+            copy(cap->line[cap->nlines++], text, sizeof cap->line[0]);
+        return;
+    }
+    row = take_row();
 
     if (row < 0)
         return;

@@ -1,9 +1,15 @@
 /* scsi.c: the SCSI chip (53C80, UI12): its table entry, and its bus lines,
    driven by the chip and read back. No device is ever selected: SEL only
    with the data bus released, the data bus only with SEL released, never
-   arbitration, DMA or a command; RST once.
+   arbitration, DMA or a command; RST once, the first time the bus test
+   reaches it: later passes put what it found then in their result, so that
+   a bad RST stays a steady fault (docs/m6-passes/PASSES_DESIGN.md, 5.1).
    See docs/m4-scc-scsi/SCC_SCSI_DESIGN.md, sections 2, 5.3 and 6. */
 #include "diag.h"
+
+int scsi_reset_done;            /* the bus reset was pulsed, once */
+static uint32_t rst_off;        /* RST stayed off when driven, that time */
+static uint8_t rst_n, rst_a[6], rst_b[6];   /* the pairs it moved with */
 
 /* Register n at base + n * 0x10, a byte at an even address (macii.cpp:308-312,
    363-369); 0x50F1xxxx mirrors 0x5001xxxx. Never touched: registers 5-7 for
@@ -126,12 +132,26 @@ static void scsi_extra(const struct chip *c, struct result *r)
         r->bus_idle_on |= read_bus();
     r->bus_driven_only = r->bus_idle_on != 0;
 
-    W(ICR, 0x80);                               /* RST: held 50 us */
-    busy_loop(100);
-    check(r, RST, read_bus());
-    W(ICR, 0);
-    settle();
-    (void)R(RPI);                               /* RST raised the chip's interrupt */
+    if (!scsi_reset_done) {                     /* the bus reset: once, the first time */
+        unsigned n0 = r->npairs;
+
+        W(ICR, 0x80);                           /* RST: held 50 us */
+        busy_loop(100);
+        check(r, RST, read_bus());
+        W(ICR, 0);
+        settle();
+        (void)R(RPI);                           /* RST raised the chip's interrupt */
+        rst_off = r->bus_off & (1u << RST);
+        for (rst_n = 0; n0 + rst_n < r->npairs && n0 + rst_n < 6; rst_n++) {
+            rst_a[rst_n] = r->pair_a[n0 + rst_n];
+            rst_b[rst_n] = r->pair_b[n0 + rst_n];
+        }
+        scsi_reset_done = 1;
+    } else {                                    /* what it found then, again */
+        r->bus_off |= rst_off;
+        for (i = 0; i < rst_n; i++)
+            add_pair(r, rst_a[i], rst_b[i]);
+    }
 
     for (n = 0; n < 8; n++) {                   /* DB0-DB7, SEL released */
         W(ODR, (uint8_t)(1 << n));

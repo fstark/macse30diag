@@ -79,6 +79,16 @@ local function window(cond, fn)
     table.remove(open_windows)
 end
 
+-- MAME's CURPC, fetched once and kept: device.state[] builds a new table at
+-- each call, and calling it at every access of a tap made the collector crash
+-- MAME (2026-11-21).
+function bench.curpc()
+    if not bench.curpc_entry then
+        bench.curpc_entry = keep(manager.machine.devices[":maincpu"].state["CURPC"])
+    end
+    return bench.curpc_entry
+end
+
 -- The faults fn installs act in passes a to b only.
 function in_pass(a, b, fn)
     window(function() return bench.pass >= a and bench.pass <= b end, fn)
@@ -87,10 +97,10 @@ end
 -- The faults fn installs act only while the CPU runs code in [lo, hi): CURPC
 -- is the address of the instruction being run (m68kcpu.cpp:2006).
 function in_code(lo, hi, fn)
-    local cpu = manager.machine.devices[":maincpu"]
+    local pc = bench.curpc()
     window(function()
-        local pc = cpu.state["CURPC"].value
-        return pc >= lo and pc < hi
+        local at = pc.value
+        return at >= lo and at < hi
     end, fn)
 end
 
@@ -708,10 +718,16 @@ end
 -- PASSES_DESIGN.md, section 5.6). Both taps act only on c_main's accesses:
 -- the video RAM test of step 3 writes and reads those addresses too.
 function bench.start(args)
-    local cpu = manager.machine.devices[":maincpu"]
+    -- The thread running this script is kept: MAME's change notifier calls
+    -- its function through the thread it was made in (luaengine_mem.cpp's
+    -- add_change_notifier), and once the collector freed that thread, the
+    -- next map change crashed MAME. Before M6 the map changed in the first
+    -- pass only, before any collection (2026-11-21, M6 phase 2).
+    bench.thread = keep(coroutine.running())
+    local pc = bench.curpc()
     local function in_main()
-        local pc = cpu.state["CURPC"].value
-        return pc >= args.main_lo and pc < args.main_hi
+        local at = pc.value
+        return at >= args.main_lo and at < args.main_hi
     end
     keep(space():install_write_tap(args.pass_addr, args.pass_addr + 3, "bench_pass",
         function(offset, data, mask)

@@ -317,7 +317,9 @@ static void bank_evidence(const struct bank *b, unsigned which)
     }
 }
 
-int ram_report(const struct ram_result *r)
+/* Main RAM's line; cells_fault: the cell test found a fault (M6), which
+   turns the line to a cross. Its own lines are cells.c's. */
+int ram_report(const struct ram_result *r, int cells_fault)
 {
     char found[48], *p;
     int fail;
@@ -342,7 +344,7 @@ int ram_report(const struct ram_result *r)
     p = put_bank(found, bank_name[0], &r->a);
     p = put_str(p, "   ");
     put_bank(p, bank_name[1], &r->b);
-    fail = bank_fault(&r->a) || bank_fault(&r->b);
+    fail = bank_fault(&r->a) || bank_fault(&r->b) || cells_fault;
     report_line("Main RAM", found, fail ? V_FAIL : V_OK);
     bank_evidence(&r->a, 0);
     if (r->b.present)

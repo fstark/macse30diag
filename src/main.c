@@ -1,11 +1,13 @@
-/* main.c: the passes: steps 4 to 6 again and again, until power off.
-   See docs/m2-vias/VIAS_DESIGN.md, section 5.2, and
-   docs/m6-passes/PASSES_DESIGN.md, section 5.1. */
+/* main.c: the passes: steps 4 to 6 again and again, until power off. Each
+   test runs on this pass's results, its report is captured, kept and drawn
+   from what is kept. See docs/m2-vias/VIAS_DESIGN.md, section 5.2, and
+   docs/m6-passes/PASSES_DESIGN.md, sections 5.1 and 5.2. */
 #include "diag.h"
 
 volatile uint32_t pass_number;  /* the pass running, from 1: the bench watches it */
 volatile uint32_t pass_limit;   /* the bench's stop: 0 on the board, never written here */
 
+/* This pass's results: the later tests of the pass read them (rule 1). */
 static struct result r1, r2, rs, rz;
 static struct ram_result rr;
 static struct sound_result snd;
@@ -15,7 +17,17 @@ static struct adb_result ad;
 static struct fpu_result fp;
 static struct vrom_result vr;
 
-static void one_pass(int rom_fault)
+/* What the screen shows of each test, and the capture of the one just run. */
+static struct kept k1, k2, kr, ks, kz, ksnd, ksw, krt, kad, kfp, kvr;
+static struct capture now;
+
+/* The once-only actions: done the first time their test gets to them. */
+static int toned_once, drives_once, protected_once;
+static uint8_t first_drives;
+
+#define CAPTURE(report)     (capture_begin(&now), (void)(report), capture_end())
+
+static int one_pass(int rom_fault)
 {
     int faults = rom_fault;
 
@@ -26,30 +38,71 @@ static void one_pass(int rom_fault)
     via_timers(&via1_chip, &r1, &via2_chip, &r2);
     via1_chip.extra(&via1_chip, &r1);      /* the interrupt tests, through the table */
     via2_chip.extra(&via2_chip, &r2);
-    faults += chip_report(&via1_chip, &r1);
-    faults += chip_report(&via2_chip, &r2);
+    CAPTURE(chip_report(&via1_chip, &r1));
+    keep(&k1, &now, 0);
+    faults += draw_kept(&k1, 0);
+    CAPTURE(chip_report(&via2_chip, &r2));
+    keep(&k2, &now, 0);
+    faults += draw_kept(&k2, 0);
+
     ram_test(&r1, &r2, &rr);
-    faults += ram_report(&rr);
+    CAPTURE(ram_report(&rr, 0));
+    keep(&kr, &now, 0);
+    faults += draw_kept(&kr, 0);
+
     scc_via1 = &r1;
     walk(&scc_chip, &rs);
     scc_chip.extra(&scc_chip, &rs);
-    faults += chip_report(&scc_chip, &rs);
+    CAPTURE(chip_report(&scc_chip, &rs));
+    keep(&ks, &now, 0);
+    faults += draw_kept(&ks, 0);
+
     walk(&scsi_chip, &rz);
     scsi_chip.extra(&scsi_chip, &rz);
-    faults += chip_report(&scsi_chip, &rz);
-    sound_test(&r1, &r2, 1, &snd);         /* the tone: on the first pass (every pass until M6) */
-    faults += sound_report(&snd);
-    swim_test(&r1, &sw);
-    faults += chip_report(&swim_chip, &sw.walk);
-    rtc_test(&r1, &rt);
-    faults += rtc_report(&rt);
+    CAPTURE(chip_report(&scsi_chip, &rz));
+    keep(&kz, &now, 0);
+    faults += draw_kept(&kz, 0);
+
+    sound_test(&r1, &r2, !toned_once, &snd);
+    toned_once |= snd.toned;
+    snd.toned = (uint8_t)toned_once;       /* the tone line stays */
+    CAPTURE(sound_report(&snd));
+    keep(&ksnd, &now, 0);
+    faults += draw_kept(&ksnd, 0);
+
+    swim_test(&r1, !drives_once, &sw);
+    if (drives_once) {
+        sw.drives = first_drives;
+    } else if (sw.drives != 0xFF) {
+        drives_once = 1;
+        first_drives = sw.drives;
+    }
+    CAPTURE(swim_report(&sw));
+    keep(&ksw, &now, 0);
+    faults += draw_kept(&ksw, 0);
+
+    rtc_test(&r1, !protected_once, &rt);
+    protected_once |= !rt.needs;
+    CAPTURE(rtc_report(&rt));
+    keep(&krt, &now, 0);
+    faults += draw_kept(&krt, 0);
+
     adb_test(&r1, &ad);
-    faults += adb_report(&ad);
-    faults += fpu_report(fpu_test(&fp) == 0, &fp);
+    CAPTURE(adb_report(&ad));
+    keep(&kad, &now, 0);
+    faults += draw_kept(&kad, 0);
+
+    CAPTURE(fpu_report(fpu_test(&fp) == 0, &fp));
+    keep(&kfp, &now, 0);
+    faults += draw_kept(&kfp, 0);
+
     vrom_test(&vr);
-    faults += vrom_report(&vr);
+    CAPTURE(vrom_report(&vr));
+    keep(&kvr, &now, 0);
+    faults += draw_kept(&kvr, 0);
+
     report_end();
-    summary(faults);
+    return faults;
 }
 
 void c_main(int rom_fault)
@@ -58,7 +111,7 @@ void c_main(int rom_fault)
     zone_text("RAM cells: start after the first pass", "");
     for (pass_number = 1;; pass_number++) {
         title_pass(pass_number);
-        one_pass(rom_fault);
+        summary(one_pass(rom_fault));
         if (pass_number == pass_limit)
             stop();
     }

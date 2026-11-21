@@ -51,6 +51,26 @@ void zone_frame(void);              /* the RAM zone's divider */
 void zone_text(const char *left, const char *right);   /* the zone's row, whole */
 void summary(int faults);
 
+/* keep.c: what the screen shows of a test, kept as the text its report
+   printed. See docs/m6-passes/PASSES_DESIGN.md, sections 4 and 5.2. */
+#define KEPT_LINES  20
+struct capture {
+    int8_t  row;                /* the fixed row, or -1: the next free row */
+    char    verdict;            /* V_OK, V_FAIL or V_SKIP's code; 0: nothing printed */
+    uint8_t nlines;
+    char    name[20], found[COLUMNS - COL_FOUND + 1];
+    char    line[KEPT_LINES][COLUMNS - 1];
+};
+struct kept {
+    struct capture c;           /* what the screen shows */
+    uint32_t ran, failed, last; /* passes it got a verdict, got a cross, the last cross */
+    uint8_t  no_answer;         /* "no answer" in some failing passes, not in the one shown */
+};
+void capture_begin(struct capture *c);  /* lines go into c, not on the screen */
+void capture_end(void);
+int  keep(struct kept *k, const struct capture *now, int sticky);   /* 1 if now is a cross */
+int  draw_kept(const struct kept *k, int force_fail);              /* 1 if drawn with a cross */
+
 /* walk.c: the register walk, for any chip of the table.
    See docs/m2-vias/VIAS_DESIGN.md, section 5.3, and
    docs/m4-scc-scsi/SCC_SCSI_DESIGN.md, section 4. */
@@ -121,6 +141,7 @@ extern const struct chip via1_chip, via2_chip;
 extern const struct chip scc_chip;
 extern const struct result *scc_via1;    /* VIA1's result: is its timer 2 usable */
 extern const struct chip scsi_chip;
+extern int scsi_reset_done;          /* the bus reset was pulsed, once */
 void scc_reset(void);
 extern const uint32_t via_ticks;     /* MAME's count per loop: the rate's reference */
 uint32_t via_khz(uint32_t t);        /* that count as the VIA clock, in kHz */
@@ -145,7 +166,7 @@ struct ram_result {
     struct bank a, b;
 };
 void ram_test(const struct result *via1, const struct result *via2, struct ram_result *r);
-int  ram_report(const struct ram_result *r);      /* draws; 1 if a fault */
+int  ram_report(const struct ram_result *r, int cells_fault);   /* draws; 1 if a fault */
 
 /* sound.c: the sound chip (UE10). See docs/m5-rest/REST_DESIGN.md, 5.2. */
 struct sound_result {
@@ -168,7 +189,8 @@ struct swim_result {
     uint8_t drives;              /* bit 0: J8, bit 1: J6; 0xFF: not tested */
 };
 extern const struct chip swim_chip;
-void swim_test(const struct result *via1, struct swim_result *r);   /* then chip_report(&swim_chip, &r->walk) */
+void swim_test(const struct result *via1, int ask_drives, struct swim_result *r);
+int  swim_report(const struct swim_result *r);         /* draws; 1 if a fault */
 
 /* rtc.c: the clock chip (UK4). REST_DESIGN.md, 5.4. */
 struct rtc_result {
@@ -177,7 +199,7 @@ struct rtc_result {
     uint8_t  odd;                /* some read was neither 0 nor all ones */
     uint32_t seconds;            /* the last value read, seconds since 1904 */
 };
-void rtc_test(const struct result *via1, struct rtc_result *r);
+void rtc_test(const struct result *via1, int protect, struct rtc_result *r);
 int  rtc_report(const struct rtc_result *r);           /* draws; 1 if a fault */
 
 /* adb.c: ADB (UL11). REST_DESIGN.md, 5.5. */

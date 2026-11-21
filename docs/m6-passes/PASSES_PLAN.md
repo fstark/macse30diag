@@ -6,7 +6,7 @@ Spec: [PASSES.md](PASSES.md)
 | Phase | Description | Status |
 |-------|-------------|--------|
 | 1 | The pass loop, the bench's stop, whole rows, PASS n, the RAM zone's frame; every case at the end of pass 1 | Done 2026-11-21 |
-| 2 | Kept captures and tallies, the merge, "came and went", the once-only actions | |
+| 2 | Kept captures and tallies, the merge, "came and went", the once-only actions | Done 2026-11-21 |
 | 3 | Video RAM's lines in later passes | |
 | 4 | The cell test and its RAM zone | |
 | 5 | For the real SE/30, the docs, and the picture | |
@@ -19,6 +19,11 @@ Test gate:  `make test`
 (Filled in by the executor: where a phase differed from the plan, and why.)
 
 - **Phase 1.** The bench's two taps on `pass_number` and `pass_limit` act only on accesses made from `c_main`'s code (`CURPC` between `c_main` and its end, from `nm -S`): step 3's video RAM test writes and reads those addresses too, and the read tap made its cell test see a bad cell. `make test` takes 26 s (the cases now end at the first summary, about 2 s emulated).
+- **Phase 2.**
+  - `scsi_first` is `scsi_reset_done`, starting at 0: the image has no `.data` (`rom.ld`), so no variable can start at 1.
+  - **A MAME crash, fixed in the bench.** Cases of two passes or more crashed MAME before the picture, now and then (crash reports: `via2_out_a`, then the Lua change notifier, `lua_topointer`). MAME's `add_change_notifier` calls its function through the Lua thread that made it. Once the case script had run, the collector freed that thread, and the next map change crashed MAME. Before M6 the map changed only in pass 1, before any collection; now `ram_test` sets the RAM size code in every pass. `bench.start` keeps the script's thread (`coroutine.running()`).
+  - The CURPC state entry is fetched once (`bench.curpc`), not at every tap call.
+  - MAME still ends every run with a crash on its way out (exit code 139: `~address_space` frees a Lua reference after the Lua state is closed), as it did before M6. The picture is written by then; the bench ignores the exit code.
 
 ---
 

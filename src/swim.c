@@ -182,7 +182,7 @@ static uint8_t drives(void)
     return found;
 }
 
-void swim_test(const struct result *via1, struct swim_result *r)
+void swim_test(const struct result *via1, int ask_drives, struct swim_result *r)
 {
     uint8_t bad;
 
@@ -222,8 +222,15 @@ void swim_test(const struct result *via1, struct swim_result *r)
             r->walk.flags = NO_ANSWER;
         return;
     }
-    if (via1_usable(via1))
+    if (ask_drives && via1_usable(via1))  /* once: PASSES_DESIGN.md, 5.1 */
         r->drives = drives();
+}
+
+/* The SWIM's line from a result kept by main.c: its own evidence reads it. */
+int swim_report(const struct swim_result *r)
+{
+    shown = r;
+    return chip_report(&swim_chip, &r->walk);
 }
 
 static void swim_found(const struct chip *c, const struct result *r, char *out)
