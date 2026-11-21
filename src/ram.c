@@ -101,6 +101,42 @@ static int check(const struct bank *b, unsigned c)
     return 1;
 }
 
+/* Through the probes: a bus error reads as the opposite of what is expected. */
+static void put(uint32_t a, uint32_t v)
+{
+    (void)probe_write32(at(a), v);
+}
+
+static uint32_t get(uint32_t a, uint32_t expected)
+{
+    uint32_t r;
+
+    return probe_read32(at(a), &r) < 0 ? ~expected : r;
+}
+
+/* 5.4: the address lines of a bank, compared on its good bits. */
+static void bank_lines(struct bank *b)
+{
+    uint32_t g = good(b), base = b->base;
+    unsigned k, top = 0;
+
+    while ((1u << (top + 1)) < b->size)
+        top++;                          /* the highest line inside the bank */
+    for (k = 2; k <= top; k++)
+        put(base + (1u << k), P_LONG);
+    put(base, Q_LONG);
+    for (k = 2; k <= top; k++)
+        if ((get(base + (1u << k), P_LONG) ^ P_LONG) & g)
+            b->lines_bad |= 1u << k;
+    put(base, P_LONG);
+    for (k = 2; k <= top; k++) {
+        put(base + (1u << k), Q_LONG);
+        if ((get(base, P_LONG) ^ P_LONG) & g)
+            b->lines_bad |= 1u << k;
+        put(base + (1u << k), P_LONG);
+    }
+}
+
 static int via_ok(const struct result *r)
 {
     return !(r->flags & (NO_ANSWER | LINES_FAIL | DATA_FAIL));
@@ -133,6 +169,7 @@ static void ram_step(struct ram_result *r)
     set_code((unsigned)c);
     a->code = (uint8_t)c;
     a->size = MB << (2 * c);
+    bank_lines(a);
 
     /* Bank B, where bank A ends; a mirror of bank A is no bank B. */
     b->base = a->size;
@@ -147,6 +184,7 @@ static void ram_step(struct ram_result *r)
             break;
     b->code = (uint8_t)d;
     b->size = MB << (2 * d);
+    bank_lines(b);
 }
 
 void ram_test(const struct result *v1, const struct result *v2, struct ram_result *r)

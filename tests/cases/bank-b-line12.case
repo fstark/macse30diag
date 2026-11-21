@@ -1,0 +1,44 @@
+fault: ram_alias(0x400000, 0x7FFFFF, 12)
+---
+╔══════════════════════════════════════════════════════════════╗
+║ SE/30 DIAG 0.3                                               ║
+╟──────────────────────────────────────────────────────────────╢
+║ CPU and ROM       code is running                         OK ║
+║ ROM checksum      {STORED}                                OK ║
+║ Video RAM         64K                                     OK ║
+║ VIA1              registers, interrupt, timer 8011        OK ║
+║ VIA2              registers, interrupt, timer 8011        OK ║
+║ Main RAM          A: 4 x 1M   B: 4 x 1M                 FAIL ║
+║   Bank B: address line 12 has no effect                      ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+╟──────────────────────────────────────────────────────────────╢
+║ 1 fault. Nothing more is tested in this version.             ║
+╚══════════════════════════════════════════════════════════════╝

@@ -8,7 +8,7 @@ Spec: [RAM.md](RAM.md)
 | 1 | Bench: RAM size per case, taps across map changes, RAM faults; the frame's last-row rule | Done 2026-11-21 |
 | 2 | Overlay off, the banks found and sized, the Main RAM line | Done 2026-11-21 |
 | 3 | Data lines per SIMM | Done 2026-11-21 |
-| 4 | Address lines per bank | |
+| 4 | Address lines per bank | Done 2026-11-21 |
 | 5 | Docs, for the real SE/30, and the picture | |
 
 Build gate: `make`
@@ -33,6 +33,11 @@ Test gate:  `make test`
 
 - The SIMM evidence of design §6, one line per socket, the pair's bits left out. 39 cases pass, the 4 new ones included.
 - `bank_evidence` already holds the address lines' part, which prints nothing until phase 4 fills `lines_bad`.
+
+**Phase 4** (2026-11-21):
+
+- `bank_lines` through the probes, for each present bank. All 42 cases pass.
+- **A path no case covers**: exactly 5 bad lines. A one-off case (lines 3 to 7 of bank A) drew all five lines and no `and K more`, as the design says. Not kept: `bank-a-many-lines` covers the cap.
 
 ---
 
