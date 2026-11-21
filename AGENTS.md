@@ -5,16 +5,16 @@ A diagnostic ROM for the Macintosh SE/30: it tests the logic board and writes wh
 ## Build and test
 
 - `make`: `build/macse30diag.rom`, 262 144 bytes, with its CRC-32 in the last 4 bytes.
-- `make test`: the ROM set in `build/roms/`, the CRC check, then every case of `tests/cases/` in MAME, headless and in parallel, against its expected report. About 10 s. `tools/bench.py NAME…` runs only the cases named.
+- `make test`: the ROM set in `build/roms/`, the CRC check, then every case of `tests/cases/` in MAME, headless and in parallel, against its expected report. About 20 s. `tools/bench.py NAME…` runs only the cases named (after `make roms`).
 - `make run`: the ROM in MAME's window. MAME shows a red box about the checksums: press a key. `make run MAMEFLAGS="-str 3"` ends by itself after 3 s.
 
-MAME needs two Apple ROMs that the image never uses: the video ROM and the ADB modem's firmware. The Makefile writes zeros for them. `VROM=path` and `ADBROM=path` copy real ones instead; they are never committed.
+MAME needs two Apple ROMs besides ours: the video ROM and the ADB controller's firmware. MAME runs that firmware, so `make test` needs Fred's `342s0440-b.bin` in `apple/` (ignored by git, never committed; `ADBROM=path` names another). The video ROM is our stand-in (`tools/vrom.py`); Fred's `apple/se30vrom.uk6`, when there, serves the `vrom-real` case.
 
 The last milestone brings `make simm`: the four chip files for a flash.
 
 Tools, from Homebrew: `m68k-elf-binutils`, `m68k-elf-gcc`, `mame` (0.289, the tag the sources are cited at). Host scripts are Python 3, standard library only.
 
-The agent can't see the Mac's screen: the bench saves MAME's picture, `tools/screen.py` turns it back into text, and a case compares that with its expected report. A case is `fault:` lines (calls to `tests/bench.lua`: `rom_flip`, `rom_long`, the `vram_*`, `via_*`, `ram_*`, `scc_*` and `scsi_*` faults; `{SYM name}` is a symbol's address in the image), at most one `ram:` line (MAME's RAM size, 8M by default), `---`, then the 42 rows of the screen. Each case leaves `build/cases/NAME/screen.png` and `screen.txt`. An expected report is written from the design, before the code.
+The agent can't see the Mac's screen: the bench saves MAME's picture, `tools/screen.py` turns it back into text, and a case compares that with its expected report. A case is `fault:` lines (calls to `tests/bench.lua`: `rom_flip`, `rom_long`, the `vram_*`, `via_*`, `ram_*`, `scc_*`, `scsi_*`, `asc_*`, `swim_*`, `vrom_*` faults and `adb_absent`; `{SYM name}` is a symbol's address in the image), at most one each of `ram:` (MAME's RAM size, 8M by default), `rtc:` (the clock chip's time), `mame:` (more MAME options) and `vrom: real`, `---`, then the 42 rows of the screen. Each case leaves `build/cases/NAME/screen.png` and `screen.txt`. An expected report is written from the design, before the code.
 
 Code conventions: [docs/STYLE.md](docs/STYLE.md).
 

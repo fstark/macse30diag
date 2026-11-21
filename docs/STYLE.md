@@ -72,7 +72,11 @@ There is no stack before M2: a call puts its return address in a register.
   - The walk reaches it only through its `rd` and `wr` (probed: a bus error is `no answer`); each data bit has its register and the bits it may hold (`walk_reg`, `walk_mask`); a register goes back to 0 before the walk moves on.
   - Its register lines are named as on the chip (`line_names`), and `untested` says what a line fault leaves untested.
   - `found` gives what the line shows, `more` the chip's own evidence lines.
-- **Waits** are counted in reads of a chip register or in `busy_loop` turns, never unbounded.
+- **Waits** are counted in reads of a chip register or in `busy_loop` turns, never unbounded. A wait timed by VIA1's timer 2 (from M5) adds up differences mod 2^16 and also has a cap on reads, so a timer that counts wrong cannot hold a test.
+- **What a later test needs of a VIA** is `via1_usable(&r1)` (answered, register and data lines passed, timer 2 counts) or `via2_usable(&r2)` (`via.c`); a test that needs one says `not tested: …, needs VIA1`.
+- **A memory, not a register file** (the sound chip's RAM, the FPU, the video ROM, from M5) gets its own data and address test, and its evidence names the chip's pins: `pin_evidence(pos, pin, signal, what)` writes `UE10 pin 17 (D29)` then `what`, which carries its own separator (`": reads 0 whatever is written"`, `" has no effect"`).
+- **Exceptions during a probe** (from M5): `exception` (`start.S`), like `buserr`, returns −1 from the probe when `probe_active` is set and SP is in the stack. `fpu.S` relies on it for the F-line of a missing FPU: the whole FPU test is one probe, so it pushes nothing and uses only `%d0 %d1 %a0 %a1`.
+- **FPU instructions** are in `fpu.S` alone, assembled with `-Wa,-m68882`.
 
 ## Host scripts
 
@@ -80,4 +84,5 @@ There is no stack before M2: a call puts its return address in a register.
 - MAME Lua keeps every tap and every notifier subscription in a global table: Lua's collector stops what it removes.
 - A fault's read tap on an 8-bit chip puts the byte it returns on every lane; a write tap changes only the lane `mem_mask` selects. A write tap can change a write, not drop it.
 - A tap below `$4000 0000` is put back after each change of the memory map (`bench.low_taps`); main RAM's taps pass their data until the overlay is off, so as not to change the reset vectors.
-- A case may give MAME's RAM size with a line `ram: 16M`; 8M when absent.
+- A case may give MAME's RAM size with a line `ram: 16M`; 8M when absent. From M5: `rtc: YYYYMMDDhhmmss` (the clock chip's time, UTC; `20261121140500` when absent), `mame: OPTIONS` (more MAME options, as shell words: `mame: -fdc:1 ""`), `vrom: real` (Fred's video ROM; the case is skipped without it). `{VCRC}` and `{VCRC_RD}` are the stand-in video ROM's checksums, as `{STORED}` and `{CRC_RD}` are the image's.
+- Faults on one VIA register (`via_hide`, `via_force`, `via_xor`) filter on the register: `via_stuck` and `via_invert` hit them all.

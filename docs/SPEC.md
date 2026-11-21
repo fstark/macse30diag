@@ -58,6 +58,17 @@ Decided by Fred ([docs/m4-scc-scsi/SCC_SCSI.md](m4-scc-scsi/SCC_SCSI.md)):
 - The serial test stays inside the chip (its internal loopback): nothing reaches a modem or a printer. A test of the ports themselves needs a loopback plug: a later option.
 - The ROM resets the serial chip first, as it has no reset line.
 
+## Decisions (2026-11-21, M5)
+
+Decided by Fred ([docs/m5-rest/REST.md](m5-rest/REST.md)):
+
+- The tests use the real ADB firmware: MAME runs the controller's own Apple firmware. Fred's Apple files live in `apple/`, ignored by git; `make test` needs `342s0440-b.bin` there. The video ROM in the tests is our own stand-in, with one case for Fred's real one.
+- The clock chip is read, then write-protected: the one write, the "final write" Apple asks for after a read. Rule 4 now says the clock's time and settings are left alone.
+- The clock line shows the date and time it holds; a date before 1989 says the battery BT1 may be flat, which is not a board fault.
+- A tone plays on the first pass, once the sound chip passed: the amplifier and the speaker can only be heard. Its line, under the sound line, names the parts to check.
+- The floppy drives are asked whether they are there, through their status lines only. A missing drive, keyboard or mouse is not a fault.
+- The sound chip's, the FPU's and the video ROM's evidence names their pins. The FPU line does not name the chip (MAME's answers as a 68881).
+
 ## Decisions (2026-11-21, after M3)
 
 Decided by Fred, the user first (AGENTS.md):
@@ -83,7 +94,7 @@ Decided by Fred ([docs/m3-ram/RAM.md](m3-ram/RAM.md)):
 1. A test uses only what earlier tests have proved.
 2. It never hangs: every wait has a timeout.
 3. It never goes silent: a line is drawn as soon as its test ends.
-4. It is harmless to the machine: nothing is written to a SCSI drive or a floppy, and the clock chip's settings are left alone.
+4. It is harmless to the machine: nothing is written to a SCSI drive or a floppy, and the clock chip's time and settings are left alone (it is write-protected after the reading, as Apple asks: M5).
 5. Quick checks before long ones: every chip gets a verdict within seconds, the long RAM test runs in the later passes.
 6. A test keeps its evidence: it reports what it read, not only pass or fail.
 
@@ -136,10 +147,11 @@ An open line does not read as 0. It reads as what was last on the bus, which can
 ║ SCSI UI12         registers                                × ║
 ║   data bit 7 reads 0 whatever is written                     ║
 ║ Sound UE10        no answer                                × ║
-║ SWIM UJ11         registers                                ✓ ║
-║ Clock chip UK4    seconds advance                          ✓ ║
-║ ADB UL11          controller answers                       ✓ ║
-║ FPU UI5           68882                                    ✓ ║
+║ SWIM UJ11         registers, drives on J8 and J6           ✓ ║
+║ Clock chip UK4    1 Hz, seconds, 2026-11-21 14:05          ✓ ║
+║ ADB UL11          controller, keyboard, mouse              ✓ ║
+║ FPU UI5           registers, arithmetic                    ✓ ║
+║ Video ROM UK6     checksum 4F71FF1A                        ✓ ║
 ╟──────────────────────────────────────────────────────────────╢
 ║ 3 faults. The tests repeat until power off.                  ║
 ╚══════════════════════════════════════════════════════════════╝
@@ -183,11 +195,11 @@ Read on 2026-11-20 from MAME's source (`src/mame/apple/macii.cpp`) and the Retro
 | Registers after reset | MAME zeroes D0-D7, A0-A7, USP and MSP; the real 68030 leaves them undefined, so the ROM writes every register before reading it | `m68kcpu.cpp:2597-2606` |
 | Unmapped read | returns 0, with no bus error, in MAME | `addrmap.cpp:771`, `emumem_heun.cpp:8-17` |
 | Room left | the picture takes 21 888 bytes of page 2, so page 1 (32K) is free for the workspace | computed |
-| Video ROM | 8K at `$FEFF E000` (the wiki says `$FEFF 0000`) | MAME |
+| Video ROM | UK6 (341-0650, a 2764): 8K at `$FEFF E000`, a byte per address, on D24-D31 (pins 11-13, 15-19), A0-A12 on pins 10-3, 25, 24, 21, 23, 2. It ends in a declaration ROM's identification block (test pattern `$5A932BC7`, ByteLanes `$0F`) and checksum (rotate left 1, add the byte, the CRC field as 0): Fred's `se30vrom.uk6` checks as `4F71FF1A`, 2026-11-21 | `macii.cpp:916`, `1172-1173`; schematic pin matrices; Designing Cards and Drivers, 3rd ed., pp.156-160 |
 | VIA1, VIA2 | `$5000 0000`, `$5000 2000`, mirrored up to `$50F0 0000`; the ROM uses `$50F0 0000` and `$50F0 2000` | `macii.cpp:898-899`, wiki |
 | SCC | `$5000 4000`, mirrored to `$50F0 4000`: +0 B control, +2 A control, +4 B data, +6 A data; one register pointer for both channels; RR12/RR13 read back WR12/WR13; WR9 `0xC0` resets it; its timer clocked from RTxC (3.672 MHz on the board, 3.6864 MHz in MAME); interrupt level 4; local loopback in WR14 | `macii.cpp:900`, `944-945`; `z80scc.cpp:903-941`, `1205`, `1616-1628`, `2031-2050`, `2313-2338`; Guide Fig 10-5 p.369, Table 3-5 p.101 |
 | SCSI chip | registers at `$5001 0000 + n × $10`, mirrored to `$50F1 0000`; the 53C80 drives the bus from its own pins (no buffer) and reads it back; no terminators on the logic board; IRQ to VIA2 CB2 | `macii.cpp:308-312`, `363-369`, `372-375`; `ncr5380.cpp`; NCR SP-1051 pp.8-24; schematic "SWIM & SCSI"; Guide pp.377-378, Fig 11-8 p.390 |
-| Chip positions | printed on the board on a grid (A-L along the gold contacts, 1-13 up the side): VIA1 UK12, VIA2 UK11 (both marked 65C22: only the signals tell them apart), video RAM UC6 and UC7, SCC UG12, SCSI UI12, sound UE10, SWIM UJ11, clock chip UK4, ADB UL11, FPU UI5, CPU UK8, glue UI8; the ROM socket is ROMSIMM1 | schematic redraw 050-0253-01; photo of board 820-0260-10 (RetroTechWiki, 2019) |
+| Chip positions | printed on the board on a grid (A-L along the gold contacts, 1-13 up the side): VIA1 UK12, VIA2 UK11 (both marked 65C22: only the signals tell them apart), video RAM UC6 and UC7, SCC UG12, SCSI UI12, sound UE10, SWIM UJ11, clock chip UK4, ADB UL11, FPU UI5, video ROM UK6, CPU UK8, glue UI8; the ROM socket is ROMSIMM1 | schematic redraw 050-0253-01; photo of board 820-0260-10 (RetroTechWiki, 2019) |
 | VIA registers | register n at base + n × `$200` (RS0-RS3 are A9-A12); a byte at any lane; DDRA, DDRB, the T1 latches, ACR, PCR read back; IER reads with bit 7 set | `macii.cpp:504-509`, `6522via.cpp:702-728`, `807-816` |
 | VIA clock | both at C7M/10 = 783.36 kHz | `macii.cpp:54-55`, `1002`, `1009` |
 | VIA interrupts | VIA1 level 1, VIA2 level 2, autovectored (25, 26); SCC level 4 above both | `macii.cpp:235-263`, `m68kcpu.cpp:2815-2820`, `m68kcommon.cpp:12-18` |
@@ -202,8 +214,11 @@ Read on 2026-11-20 from MAME's source (`src/mame/apple/macii.cpp`) and the Retro
 | MAME's RAM | `-ramsize` 1M to 128M, one flat buffer, no SIMM; reads past it 0; a map change drops the Lua taps in it | `macii.cpp:1028`, `1064`, `ram.cpp:174`, `emumem_hedr.ipp:268-282` |
 | SCC | `$5000 4000` | MAME, wiki |
 | SCSI | registers `$5001 0000`, handshake `$5000 6000`, pseudo-DMA `$5001 2000` | MAME |
-| Sound | `$5001 4000` | MAME, wiki |
-| SWIM | `$5001 6000` | MAME, wiki |
+| Sound | the Apple Sound Chip, UE10, at `$5001 4000` mirrored to `$50F1 4000`: 2K of RAM at +0, registers from +`$800` (`$804` status, cleared by a read; `$806` volume). D24-D31 on pins 22-15, A0-A11 on pins 41-44, 1-4, 7-10, INT pin 13 to VIA2 CB1 (UK11 pin 19), clock C16M on pin 14. Sample rate 22.2545 kHz. Output: UB10, UB11, then J11 (speaker) and J1. MAME: RAM `$709`, `$729` read 0 | `macii.cpp:283-286`, `905`; `asc.cpp:21-40`, `203-230`, `321-332`, `657-667`; schematic sheet 8; Guide pp.400, 436-441 |
+| SWIM | UJ11, at `$5001 6000` mirrored to `$50F1 6000`, register n at + n × `$200` (its A0-A3, pins 37, 40, 41, 42, are A9-A12). IWM mode after reset: each access flips a switch; the newer mode by `$57 $17 $57 $57` to register F. Drives: J8 (drive 1), J6 (drive 2), SEL on VIA1 PA5; a drive acts only on an LSTRB pulse | `macii.cpp:393-412`, `876-887`, `906`, `1054`; `swim1.cpp`; `floppy.cpp:3242-3357`; IM III pp.III-33 to 36; Guide p.347 |
+| Clock chip | UK4: data on VIA1 PB0, clock PB1, enable PB2; the 1 Hz on VIA1 CA2 (UK12 pin 43). Seconds since 1904 by `$81 $85 $89 $8D`; `$35` write protection; MAME shifts on the falling edge, IM III's order on the rising one. MAME starts from `-rtc` or the host's time | `macii.cpp:433`, `449-451`, `936`; `macrtc.cpp`; IM III pp.III-37, 38 |
+| ADB | UL11 (342S0440-B) runs its own firmware (MAME too: a zero file is a dead controller); VIA1 PB4-5 the state, PB3 its interrupt, CB1/CB2 and the shift register the bytes. MAME's keyboard (2) and mouse (3) answer Talk register 3 | `adbmodem.cpp`; `macadb.cpp`; Guide pp.293, 314-322; Linux `via-macii.c` |
+| FPU | MC68882, UI5, on D0-D31; MAME always has one, inside the CPU (no tap reaches it), answering as a 68881. FPIAR holds 32 bits; every arithmetic instruction loads it with its own address | `m68030.cpp:21-25`; `m68kfpu.cpp:1488`, `2457`; schematic pin matrix |
 
 The ROM does not touch VIA1 before step 4, so it relies on the reset state for the first three steps: page 2 shown, overlay on.
 
@@ -217,11 +232,11 @@ The ROM does not touch VIA1 before step 4, so it relies on the reset state for t
 | Real board | Fred's ROM-inator as the ROM SIMM, flashed as four chips | owned |
 
 - **Image:** `build/macse30diag.rom`, 262 144 bytes, plain binary, linked at `$4000 0000`. Its first 8 bytes are the reset stack pointer and start address. A host script writes the checksum into the image after linking.
-- **MAME:** the driver is not flagged as imperfect. It needs three files in a `macse30` ROM directory: `97221136.rom` (256K, replaced by our image), `se30vrom.uk6` (8K, the stock video ROM) and `342s0440-b.bin` (1K, the ADB modem's firmware). A missing file is fatal, a wrong checksum only a warning. The Makefile writes zeros for the two Apple files, or copies Fred's own through `VROM` and `ADBROM`; they are never committed. Its debugger shows registers, memory and breakpoints. `make run` opens the image in MAME's window, to look at the screen without a run on the real SE/30.
+- **MAME:** the driver is not flagged as imperfect. It needs three files in a `macse30` ROM directory: `97221136.rom` (256K, replaced by our image), `se30vrom.uk6` (8K, the stock video ROM) and `342s0440-b.bin` (1K, the ADB controller's firmware). A missing file is fatal, a wrong checksum only a warning. MAME runs the ADB firmware on an emulated controller, so the tests need Apple's file: Fred's lives in `apple/` (ignored by git, never committed), and `make test` stops without it. The video ROM is our own stand-in (`tools/vrom.py`), with Fred's real one in `apple/` for one case. Its debugger shows registers, memory and breakpoints. `make run` opens the image in MAME's window, to look at the screen without a run on the real SE/30.
 - **Fault injection:** a MAME Lua script installs a tap on a range of addresses, for reads or for writes (`space:install_read_tap`, `space:install_write_tap`). The tap gets the address and the data, and can return changed data (checked in MAME's documentation, 2026-11-20). That is exactly a level-2 fault: a read tap on the SCSI chip that clears bit 7 is "data bit 7 reads 0 whatever is written".
 - **Limits of taps:** a tap changes data only, so a broken interrupt line cannot be injected this way. MAME may drop a tap when the memory map changes, as when the overlay switches off: the script then reinstalls it.
 - **Cases:** a case is one execution of the image in MAME, with no fault or with injected faults. A script runs each case and saves the picture. A host script turns the picture back into 42 lines of text, frame included, with the ROM's own font, and compares them with the case's expected report. Video RAM faults are injected on reads only: the picture MAME keeps stays clean, so the report can still be read from it.
-- **Limits of MAME:** it is a model. ADB is emulated at a high level, so the ADB test cannot be trusted there. What an absent chip returns is MAME's choice, not the board's.
+- **Limits of MAME:** it is a model. The ADB controller runs its real firmware, but the keyboard and mouse are emulated at a high level. The FPU is inside MAME's CPU and answers as a 68881. What an absent chip returns is MAME's choice, not the board's.
 - **ROM SIMM:** the image is split over the ROM SIMM's four flash chips, one byte of each 32-bit word per chip, and each chip is programmed on its own. `make simm` writes the four files. It comes with the last milestone, where it is first checked with no run: applied to an image Fred has already flashed with success, it must give back the four chip files that worked. That set is not ours to share and stays out of the repo. A USB programmer writes the ROM SIMM as a whole (BMOW's is discontinued; the dougg3 design is open and CayMac sells one): worth having if flashing becomes frequent. Someone with only a dead SE/30 needs a ROM SIMM flashed by someone else.
 
 ## What the tests can show
@@ -249,9 +264,17 @@ What only a run can settle. Each milestone adds its rows, and the last milestone
 | The facts steps 1 to 3 rely on: the reset state (page 2 shown, overlay on), the video RAM address, where the picture starts | The frame: whole, and at the edges of the screen. | A picture that is shifted, cut or absent: one of these facts is wrong. |
 | No false alarm | Every line of the report. | A line without ✓ on the healthy board is an error of the ROM, or a difference between MAME and the board. The raw values on the line say which. |
 | What a read returns where no chip answers: a bus error or a floating value (open point 4) | To design with the register walk. | The walk handles both. This says which one a NO ANSWER is on a real board. |
-| ADB, which MAME models at a high level | The ADB line. | Not ✓: the test fits MAME's model and not the chip. Rework it from the raw values. |
-| The FPU, if MAME does not model it (open point 8) | The FPU line. | As for ADB. |
-| The video ROM's address, if the schematic does not settle it (open point 7) | The video ROM line. | Which of the two addresses answers. |
+| The tone (open point 23) | Listen at power on, with the speaker, then headphones on J1. | A short beep, no click: as designed. Nothing: UB10, UB11, the speaker. A click: soften the start. |
+| The sound chip's memory and registers (open point 23) | The sound line on the healthy board. | ✓: as designed. A pin line on the healthy board: the real chip keeps less than MAME's; change the test. |
+| The sample rate | The sound line. | `22.3 kHz`: as the Guide (22.255 kHz). `22.1`: the chip runs from Y3 (22.05 kHz). |
+| The SWIM's registers (open point 24) | The SWIM line. | ✓: as designed. A line fault on the healthy board: the real chip's status or setup differs. |
+| The drives (open point 24) | A board with its internal drive, nothing on J6, a disk in the drive. | `drive on J8, none on J6`, no sound from the drive, the disk unchanged: as designed. `drives on J8 and J6`: J6's sense has no pull-up; "no drive" cannot be trusted there. |
+| The clock chip (open point 25) | The clock line. | The right date and time: as designed. A date in 2040 or 1904 on a board whose clock is set: the edge is wrong. |
+| Write protection | Boot the stock ROM afterwards: the date and the Control Panel settings. | Unchanged: as designed. |
+| ADB (open point 26) | The ADB line, keyboard and mouse plugged in. | `controller, keyboard, mouse`: as designed. `no answer` or garbled on the healthy board: the timing; lengthen the waits. |
+| The FPU (open points 8, 27) | The FPU line; if UI5 is socketed, a run without it. | ✓, then `no answer` without it: as designed. A hang without it: the glue gives no bus error; the test needs a timeout of its own. |
+| The video ROM's address (open point 7) | The video ROM line. | `checksum 4F71FF1A`: as designed. `no answer`: the board decodes it elsewhere. |
+| The names on the board | J8, J6, J11, J1, BT1, Y1, UB10, UB11 printed where the screen says. | Printed: as the screen says. Not: name them as printed. |
 | RAM faults made by hand: a removed SIMM, tape over one SIMM contact (to try) | The Main RAM line and its evidence lines. | The fault is reported at the socket that was touched, or the map of data bits to sockets (open point 5) is wrong. |
 | The VIAs' addresses (open point 17) | Both VIA lines. | `no answer` on the healthy board: the address is wrong. |
 | The busy loop's speed against MAME's | The clock on each VIA line: 783 kHz in MAME. | Within ±25% (590 to 980 kHz): nothing to do. Outside, on a healthy board: the CPU runs the loop at another speed than MAME; scale `VIA_TICKS` (`src/via.c`) by 783 / the kHz shown. |
@@ -286,7 +309,7 @@ M1 to M6 are done in MAME. M7 holds every run on the real SE/30.
 | M2 VIAs | C, the workspace, the exception vectors, the register walk, VIA1 and VIA2 (step 4) | the cases with injected VIA faults give their expected reports. **Done 2026-11-21** ([docs/m2-vias/](m2-vias/)) |
 | M3 Main RAM | step 5 | the cases with injected RAM faults give their expected reports, per bank and SIMM. **Done 2026-11-21** ([docs/m3-ram/](m3-ram/)) |
 | M4 SCC and SCSI | two more tables for the register walk | the cases with injected bus faults give their expected reports. **Done 2026-11-21** ([docs/m4-scc-scsi/](m4-scc-scsi/)) |
-| M5 The rest | sound, SWIM, clock chip, ADB, FPU, video ROM | every line reads as expected in MAME, and what MAME cannot model is on the list for the real SE/30 |
+| M5 The rest | sound, SWIM, clock chip, ADB, FPU, video ROM | every line reads as expected in MAME, and what MAME cannot model is on the list for the real SE/30. **Done 2026-11-21** ([docs/m5-rest/](m5-rest/)) |
 | M6 Passes | repeated passes, the long RAM test | a fault injected in one pass only is caught and stays on the screen |
 | M7 Real SE/30 | `make simm`, checked against the known-good set; then the runs, working through "For the real SE/30" | every line ends in ✓ on the healthy SE/30, and a removed SIMM is reported at its socket |
 
@@ -307,9 +330,9 @@ M1 to M6 are done in MAME. M7 holds every run on the real SE/30.
 4. On a real board, does a dead or absent chip give a bus error or a floating read? The walk must handle both. **M2 (2026-11-21):** it does (probes catch the bus error; no bit following a write is NO ANSWER); which one a board gives is still open, and only a broken board shows it.
 5. Which data bits go to which SIMM socket, and which byte of the data bus the 8-bit chips use. From the schematic. **M3 (2026-11-21):** the sockets' data lines are answered from the schematic (see the hardware facts); which socket of a pair is A is a run in M7; the 8-bit chips are open point 17.
 6. How VIA2's RAM-size pins place bank B, and what main RAM is reachable when a VIA is dead. **M3 (2026-11-21):** the ROM finds bank B by probing where bank A ends, so it does not depend on the answer (open point 18 for the real glue); with a VIA dead, main RAM is not tested.
-7. The video ROM's address: MAME and the wiki differ.
-8. Whether MAME emulates the FPU on this driver: no FPU device was found in its source file.
-9. Which registers of each chip hold a written value (SCSI, SWIM, sound). From the datasheets.
+7. The video ROM's address: MAME and the wiki differ. **M5 (2026-11-21):** the test reads `$FEFF E000`-`$FEFF FFFF`, the top 8K, which is the ROM in either case if only A0-A12 are decoded; a run shows it.
+8. Whether MAME emulates the FPU on this driver: no FPU device was found in its source file. **Answered in M5 (2026-11-21):** yes, inside the 68030 core (`m68030.cpp:21-25`), as a 68881.
+9. Which registers of each chip hold a written value (SCSI, SWIM, sound). From the datasheets. **Answered in M4 and M5 (2026-11-21)** for MAME (the SCSI chip's from its manual; the SWIM's setup register and the sound chip's RAM and volume from MAME and ASCTester); the real chips: open points 23, 24.
 10. A public-domain 8×8 font, with the box characters of the frame. **Answered in M1 (2026-11-21):** unscii-8 by viznut, `font/README.md`.
 11. For M1: where the frame's bottom edge sits (under the last line, or at the bottom of the screen), and what the report does when it is longer than the 40 rows inside the frame. **Half answered in M1 (2026-11-21):** the frame fills the screen, with the summary on the last row inside it. A report longer than the frame cannot happen before main RAM: decided in M3. **Answered in M3 (2026-11-21):** caps per test, and past row 38 the line `and more not shown`.
 12. For M6: whether video RAM is retested in the later passes, one cell at a time with its value put back.
@@ -323,6 +346,11 @@ M1 to M6 are done in MAME. M7 holds every run on the real SE/30.
 20. The SCC's and SCSI chip's real addresses and register spacing on the SE/30: the Guide gives the SCC's range only.
 21. The SCSI interrupt (IRQ to VIA2 CB2: MAME inverts it, the schematic shows no inverter) and the parity line: to add in M7, at the board.
 22. The Z8530's recovery time between accesses, from its datasheet: the ROM waits about 4 µs.
+23. The real sound chip: its RAM reads back in mode 0, its volume register keeps bits 5-7, its state at power on, and the "empty" and "half" flags it raises at FIFO start (`asc.cpp:647-654`); whether the tone is heard, at volume 3 of 7, with no click.
+24. The real SWIM: its status (bits 0-5 the mode), its newer mode's setup register at 13; the drives' "installed" sense with nothing on J6 (a pull-up?); a drive enabled for microseconds with no LSTRB stays still (and for up to 1 s with A2 stuck low); a board with LSTRB stuck high could eject a disk while the drive is enabled.
+25. The real clock chip's edge (IM III's order: the rising one). A read command garbled on a broken PB0 could become a write: writing the protection first too would shield it (Fred decided one write, at the end).
+26. ADB on the real VIA and controller: the 50 µs wait after the command byte, the real devices' register 3 replies, whether the controller holds a reply at power on.
+27. A missing or dead FPU: a bus error from the glue (then `no answer`) or a hang.
 
 ## References
 

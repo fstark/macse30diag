@@ -60,6 +60,14 @@ _Avoid_: result, status
 Said of the SCSI bus when its lines are pulled to "off" by terminators: the internal drive, or a terminator plug. The SE/30 board has none of its own. Shorts between SCSI lines can only be tested on a terminated bus.
 _Avoid_: closed, ended
 
+**Drive**:
+A floppy drive, on the internal connector J8 or the external J6. The ROM only asks whether one is there; a missing drive is not a fault.
+_Avoid_: disk, floppy (for the drive itself)
+
+**Tone**:
+The short beep the ROM plays once the sound chip has passed, for the person at the board to hear the amplifier and the speaker.
+_Avoid_: beep, sound test
+
 **Overlay**:
 The state after reset in which the ROM also answers at address 0 and main RAM cannot be reached. Step 5 switches it off.
 _Avoid_: ROM mirror, boot map
