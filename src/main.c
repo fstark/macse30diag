@@ -16,9 +16,10 @@ static struct rtc_result rt;
 static struct adb_result ad;
 static struct fpu_result fp;
 static struct vrom_result vr;
+static struct vcheck_result vc;
 
 /* What the screen shows of each test, and the capture of the one just run. */
-static struct kept k1, k2, kr, ks, kz, ksnd, ksw, krt, kad, kfp, kvr;
+static struct kept kvc, k1, k2, kr, ks, kz, ksnd, ksw, krt, kad, kfp, kvr;
 static struct capture now;
 
 /* The once-only actions: done the first time their test gets to them. */
@@ -32,6 +33,12 @@ static int one_pass(int rom_fault)
     int faults = rom_fault;
 
     report_begin();
+    if (pass_number > 1) {                 /* video RAM's lines: pass 1 had the full test */
+        vcheck(&vc);
+        CAPTURE(vcheck_report(&vc));
+        keep(&kvc, &now, 0);
+    }
+    faults += draw_kept(&kvc, 0);
     scc_reset();                           /* first: no stray SCC interrupt in the VIA tests */
     walk(&via1_chip, &r1);
     walk(&via2_chip, &r2);
@@ -107,6 +114,7 @@ static int one_pass(int rom_fault)
 
 void c_main(int rom_fault)
 {
+    kvc.ran = 1;                           /* video RAM's power-on test passed */
     zone_frame();
     zone_text("RAM cells: start after the first pass", "");
     for (pass_number = 1;; pass_number++) {

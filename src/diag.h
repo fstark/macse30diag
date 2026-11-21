@@ -231,6 +231,15 @@ struct vrom_result {
 void vrom_test(struct vrom_result *r);
 int  vrom_report(const struct vrom_result *r);         /* draws; 1 if a fault */
 
+/* vcheck.S, vcheck.c: video RAM's lines in the passes after the first.
+   See docs/m6-passes/PASSES_DESIGN.md, sections 5.4 and 6.5. */
+struct vcheck_result {
+    uint8_t  zero, one;          /* D24 + n: read 0 / 1 whatever is written */
+    uint16_t lines_bad;          /* bit k: address line k has no effect */
+};
+void vcheck(struct vcheck_result *r);
+int  vcheck_report(const struct vcheck_result *r);     /* row 5 and its evidence; 1 if a fault */
+
 /* lib.c: GCC may call these even in a freestanding build. */
 void *memset(void *d, int c, unsigned long n);
 void *memcpy(void *d, const void *s, unsigned long n);

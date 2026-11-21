@@ -7,7 +7,7 @@ Spec: [PASSES.md](PASSES.md)
 |-------|-------------|--------|
 | 1 | The pass loop, the bench's stop, whole rows, PASS n, the RAM zone's frame; every case at the end of pass 1 | Done 2026-11-21 |
 | 2 | Kept captures and tallies, the merge, "came and went", the once-only actions | Done 2026-11-21 |
-| 3 | Video RAM's lines in later passes | |
+| 3 | Video RAM's lines in later passes | Done 2026-11-21 |
 | 4 | The cell test and its RAM zone | |
 | 5 | For the real SE/30, the docs, and the picture | |
 
