@@ -128,16 +128,19 @@ An open line does not read as 0. It reads as what was last on the bus, which can
 
 ## Hardware facts used
 
-Read on 2026-11-20 from MAME's source (`src/mame/apple/macii.cpp`) and the RetroTech wiki. Not yet checked against a board or the schematic.
+Read on 2026-11-20 from MAME's source (`src/mame/apple/macii.cpp`) and the RetroTech wiki. The rows M1 relies on were checked on 2026-11-21 against MAME tag `mame0289` (the version installed), with the line, and in MAME by the cases. None is checked against a board or the schematic yet.
 
 | What | Value | Source |
 |---|---|---|
 | CPU | 68030 at 15.6672 MHz | MAME |
-| ROM | at `$4000 0000`, stock image 256K, repeated up to `$4FFF FFFF` | MAME, wiki |
-| Overlay | after reset the ROM is also at address 0; VIA1 port A bit 4 at 0 switches it off | MAME |
-| Video RAM | 64K at `$FE00 0000`: page 1 at `+$0000`, page 2 at `+$8000` | MAME, wiki |
-| Page shown | chosen by VIA1 port A bit 6; page 2 after reset | MAME, wiki |
-| Picture | 512×342, 1 bit a pixel, 64 bytes a line, starts `$40` into the page, a 1 is black | MAME |
+| ROM | at `$4000 0000`, stock image 256K, repeated up to `$4FFF FFFF` | `macii.cpp:895`, wiki |
+| Overlay | after reset the ROM is also at address 0, read-only, and nothing but the ROM is mapped below `$4000 0000`; VIA1 port A bit 4 at 0 switches it off | `macii.cpp:297`, `442`, `574-705`, `756-757` |
+| Video RAM | 64K at `$FE00 0000`: page 1 at `+$0000`, page 2 at `+$8000`. On the 32-bit bus, big-endian: byte, word and long accesses | `macii.cpp:914`, `1169`, wiki |
+| Page shown | chosen by VIA1 port A bit 6; page 2 after reset | `macii.cpp:439`, `760`, wiki |
+| Picture | 512×342, 1 bit a pixel, 64 bytes a line, starts `$40` into the page, a 1 is black, the top bit of a byte on the left | `macii.cpp:214-233` |
+| Reset | SSP from the long at 0, PC from the long at 4; SR with S=1 and interrupt mask 7, VBR 0, caches and MMU off | `m68kcpu.cpp:870-871`, `1158-1181`, `2610` |
+| Registers after reset | MAME zeroes D0-D7, A0-A7, USP and MSP; the real 68030 leaves them undefined, so the ROM writes every register before reading it | `m68kcpu.cpp:2597-2606` |
+| Unmapped read | returns 0, with no bus error, in MAME | `addrmap.cpp:771`, `emumem_heun.cpp:8-17` |
 | Room left | the picture takes 21 888 bytes of page 2, so page 1 (32K) is free for the workspace | computed |
 | Video ROM | 8K at `$FEFF E000` (the wiki says `$FEFF 0000`) | MAME |
 | VIA1, VIA2 | `$5000 0000`, `$5000 2000` | MAME, wiki |
@@ -152,13 +155,13 @@ The ROM does not touch VIA1 before step 4, so it relies on the reset state for t
 
 | For | Tool | State |
 |---|---|---|
-| Assembling, compiling, linking | `m68k-elf-binutils` 2.47 and `m68k-elf-gcc` 16.2.0, from Homebrew. One toolchain for the assembly and the C, built with `-m68030 -ffreestanding -nostdlib`: no C library. | available, not installed. Homebrew lists no bottle for them on this macOS (`brew info`, 2026-11-20), so the install probably builds them from source. |
-| Running and debugging | `mame` 0.289, from Homebrew, driver `macse30` | available, not installed |
-| Building | a Makefile | to write |
+| Assembling, compiling, linking | `m68k-elf-binutils` 2.47 and `m68k-elf-gcc` 16.2.0, from Homebrew. One toolchain for the assembly and the C, built with `-m68030 -ffreestanding -nostdlib`: no C library. | installed 2026-11-21, built from source |
+| Running and debugging | `mame` 0.289, from Homebrew, driver `macse30` | installed 2026-11-21, from a bottle |
+| Building | a Makefile: `make`, `make test`, `make run` | written in M1 |
 | Real board | Fred's ROM-inator as the ROM SIMM, flashed as four chips | owned |
 
 - **Image:** `build/macse30diag.rom`, 262 144 bytes, plain binary, linked at `$4000 0000`. Its first 8 bytes are the reset stack pointer and start address. A host script writes the checksum into the image after linking.
-- **MAME:** the driver is not flagged as imperfect. It loads `97221136.rom` (256K, replaced by our image) and `se30vrom.uk6` (8K, the stock video ROM) from a `macse30` ROM directory. Its debugger shows registers, memory and breakpoints. `make run` opens the image in MAME's window, to look at the screen without a run on the real SE/30.
+- **MAME:** the driver is not flagged as imperfect. It needs three files in a `macse30` ROM directory: `97221136.rom` (256K, replaced by our image), `se30vrom.uk6` (8K, the stock video ROM) and `342s0440-b.bin` (1K, the ADB modem's firmware). A missing file is fatal, a wrong checksum only a warning. The Makefile writes zeros for the two Apple files, or copies Fred's own through `VROM` and `ADBROM`; they are never committed. Its debugger shows registers, memory and breakpoints. `make run` opens the image in MAME's window, to look at the screen without a run on the real SE/30.
 - **Fault injection:** a MAME Lua script installs a tap on a range of addresses, for reads or for writes (`space:install_read_tap`, `space:install_write_tap`). The tap gets the address and the data, and can return changed data (checked in MAME's documentation, 2026-11-20). That is exactly a level-2 fault: a read tap on the SCSI chip that clears bit 7 is "data bit 7 reads 0 whatever is written".
 - **Limits of taps:** a tap changes data only, so a broken interrupt line cannot be injected this way. MAME may drop a tap when the memory map changes, as when the overlay switches off: the script then reinstalls it.
 - **Cases:** a case is one execution of the image in MAME, with no fault or with injected faults. A script runs each case and saves the picture. A host script turns the picture back into 42 lines of text, frame included, with the ROM's own font, and compares them with the case's expected report. Video RAM faults are injected on reads only: the picture MAME keeps stays clean, so the report can still be read from it.
@@ -201,7 +204,7 @@ M1 to M6 are done in MAME. M7 holds every run on the real SE/30.
 
 | Milestone | Contents | Done when |
 |---|---|---|
-| M1 Hello | toolchain, `make`, `make test`, `make run`; steps 1 to 3; the frame, the title and the lines up to Video RAM | the case with no fault, and the cases with an injected ROM or video RAM fault, give their expected reports |
+| M1 Hello | toolchain, `make`, `make test`, `make run`; steps 1 to 3; the frame, the title and the lines up to Video RAM | the case with no fault, and the cases with an injected ROM or video RAM fault, give their expected reports. **Done 2026-11-21** ([docs/m1-hello/](m1-hello/)) |
 | M2 VIAs | C, the workspace, the exception vectors, the register walk, VIA1 and VIA2 (step 4) | the cases with injected VIA faults give their expected reports |
 | M3 Main RAM | step 5 | the cases with injected RAM faults give their expected reports, per bank and SIMM |
 | M4 SCC and SCSI | two more tables for the register walk | the cases with injected bus faults give their expected reports |
@@ -220,8 +223,8 @@ M1 to M6 are done in MAME. M7 holds every run on the real SE/30.
 
 ## Open points
 
-1. Does MAME start with a ROM of the wrong checksum, and with a dummy `se30vrom.uk6`? Expected: it warns and runs.
-2. How the Lua script is started, saves the picture and ends the run. The functions exist (`video:snapshot()`, `machine:exit()`); the command-line options (`-autoboot_script`, running without a window) were read in a summary only.
+1. Does MAME start with a ROM of the wrong checksum, and with a dummy `se30vrom.uk6`? Expected: it warns and runs. **Answered in M1 (2026-11-21):** yes, with a warning and no key wait, once the third file `342s0440-b.bin` is there too (zeros do).
+2. How the Lua script is started, saves the picture and ends the run. The functions exist (`video:snapshot()`, `machine:exit()`); the command-line options (`-autoboot_script`, running without a window) were read in a summary only. **Answered in M1 (2026-11-21):** `-autoboot_script` with `-video none`; `screen:snapshot(path)` writes the PNG with no window, and `manager.machine:exit()` ends it. `tests/bench.lua` is the working form.
 3. Which byte of each 32-bit word goes on which of the ROM SIMM's four chips, and the size each chip's file must have. For M7, first against the known-good set.
 4. On a real board, does a dead or absent chip give a bus error or a floating read? The walk must handle both.
 5. Which data bits go to which SIMM socket, and which byte of the data bus the 8-bit chips use. From the schematic.
@@ -229,10 +232,12 @@ M1 to M6 are done in MAME. M7 holds every run on the real SE/30.
 7. The video ROM's address: MAME and the wiki differ.
 8. Whether MAME emulates the FPU on this driver: no FPU device was found in its source file.
 9. Which registers of each chip hold a written value (SCSI, SWIM, sound). From the datasheets.
-10. A public-domain 8×8 font, with the box characters of the frame.
-11. For M1: where the frame's bottom edge sits (under the last line, or at the bottom of the screen), and what the report does when it is longer than the 40 rows inside the frame.
+10. A public-domain 8×8 font, with the box characters of the frame. **Answered in M1 (2026-11-21):** unscii-8 by viznut, `font/README.md`.
+11. For M1: where the frame's bottom edge sits (under the last line, or at the bottom of the screen), and what the report does when it is longer than the 40 rows inside the frame. **Half answered in M1 (2026-11-21):** the frame fills the screen, with the summary on the last row inside it. A report longer than the frame cannot happen before main RAM: decided in M3.
 12. For M6: whether video RAM is retested in the later passes, one cell at a time with its value put back.
 13. For M7: how the chip files reach the computer with the flasher, and how the screen comes back to the agent. A phone photo can be read.
+14. Which video RAM chip holds which data bit: from the schematic.
+15. The 68030's reset state, USP and MSP, from the MC68030 User's Manual by page (docs/m1-hello/HELLO_DESIGN.md §2, unverified fact 3). MAME implements them; a healthy board never exercises USP and MSP.
 
 ## References
 

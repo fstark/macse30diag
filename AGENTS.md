@@ -4,17 +4,19 @@ A diagnostic ROM for the Macintosh SE/30: it tests the logic board and writes wh
 
 ## Build and test
 
-Nothing builds yet. Milestone M1 brings the toolchain and these three commands, and updates this section:
+- `make`: `build/macse30diag.rom`, 262 144 bytes, with its CRC-32 in the last 4 bytes.
+- `make test`: the ROM set in `build/roms/`, the CRC check, then every case of `tests/cases/` in MAME, headless and in parallel, against its expected report. About 10 s. `tools/bench.py NAME…` runs only the cases named.
+- `make run`: the ROM in MAME's window. MAME shows a red box about the checksums: press a key. `make run MAMEFLAGS="-str 3"` ends by itself after 3 s.
 
-- `make`: the ROM image.
-- `make test`: every MAME case against its expected report.
-- `make run`: the ROM in MAME's window.
+MAME needs two Apple ROMs that the image never uses: the video ROM and the ADB modem's firmware. The Makefile writes zeros for them. `VROM=path` and `ADBROM=path` copy real ones instead; they are never committed.
 
 The last milestone brings `make simm`: the four chip files for a flash.
 
-Tools, from Homebrew: `m68k-elf-binutils`, `m68k-elf-gcc`, `mame`.
+Tools, from Homebrew: `m68k-elf-binutils`, `m68k-elf-gcc`, `mame` (0.289, the tag the sources are cited at). Host scripts are Python 3, standard library only.
 
-The agent can't see the Mac's screen: the test harness saves MAME's picture and turns it back into text. An expected report is written from the design, before the code.
+The agent can't see the Mac's screen: the bench saves MAME's picture, `tools/screen.py` turns it back into text, and a case compares that with its expected report. A case is `fault:` lines (calls to `tests/bench.lua`), `---`, then the 42 rows of the screen. Each case leaves `build/cases/NAME/screen.png` and `screen.txt`. An expected report is written from the design, before the code.
+
+Code conventions: [docs/STYLE.md](docs/STYLE.md).
 
 ## Hardware facts
 
@@ -54,6 +56,6 @@ When a step names a skill, read `.claude/skills/<name>/SKILL.md` and follow it.
 
 - `docs/SPEC.md`: the project. It holds the decisions with their dates.
 - `GLOSSARY.md` at the repo root: the words used in the docs, in the code and on the Mac's screen.
-- `docs/STYLE.md`: the code conventions. It does not exist yet: the M1 design proposes them.
+- `docs/STYLE.md`: the code conventions.
 - `docs/mN-name/` of a finished milestone is history: the code is the truth.
 - The user edits docs in parallel: commit only your own paths.
