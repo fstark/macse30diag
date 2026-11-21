@@ -11,7 +11,7 @@ fault: via_invert(1, 0)
 ║   not tested: timers, interrupt                              ║
 ║ VIA2 UK11         registers, interrupt, clock 783 kHz      ✓ ║
 ║ Main RAM          not tested: needs VIA1                   – ║
-║                                                              ║
+║ SCC UG12          registers                                ✓ ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

@@ -10,7 +10,7 @@ fault: via_write(2, 14, 0x7F, 0xA0)
 ║ VIA2 UK11         registers, interrupt, clock 783 kHz      × ║
 ║   interrupt stuck on                                         ║
 ║ Main RAM          SIMM3+4: 4 x 1MB   SIMM1+2: 4 x 1MB      ✓ ║
-║                                                              ║
+║ SCC UG12          registers                                ✓ ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

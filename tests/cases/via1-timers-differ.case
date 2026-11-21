@@ -10,7 +10,7 @@ fault: via_high_add(1, 9, -16)
 ║   timer 1 at 784 kHz, timer 2 at 1184 kHz                    ║
 ║ VIA2 UK11         registers, interrupt, clock 783 kHz      ✓ ║
 ║ Main RAM          SIMM3+4: 4 x 1MB   SIMM1+2: 4 x 1MB      ✓ ║
-║                                                              ║
+║ SCC UG12          registers                                ✓ ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

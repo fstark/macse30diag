@@ -19,7 +19,7 @@ fault: ram_alias(0, 0x3FFFFF, 8)
 ║   SIMM3+4: address line 5 has no effect                      ║
 ║   SIMM3+4: address line 6 has no effect                      ║
 ║   SIMM3+4: and 2 more address lines fail                     ║
-║                                                              ║
+║ SCC UG12          registers                                ✓ ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

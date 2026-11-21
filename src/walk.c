@@ -190,8 +190,11 @@ void walk_evidence(const struct chip *c, const struct result *r)
         evidence(line);
     }
     if (r->flags & LINES_FAIL) {
-        p = put_str(line, "not tested: data lines, ");
-        put_str(p, c->untested);
+        p = put_str(line, "not tested: data lines");
+        if (*c->untested) {
+            p = put_str(p, ", ");
+            put_str(p, c->untested);
+        }
         evidence(line);
     }
 
@@ -229,7 +232,7 @@ void walk_evidence(const struct chip *c, const struct result *r)
             evidence(line);
         }
     }
-    if (r->flags & DATA_FAIL) {
+    if ((r->flags & DATA_FAIL) && *c->untested) {
         p = put_str(line, "not tested: ");
         put_str(p, c->untested);
         evidence(line);

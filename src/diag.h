@@ -96,6 +96,10 @@ int  chip_report(const struct chip *c, const struct result *r);  /* draws; 1 if 
 
 /* via.c */
 extern const struct chip via1_chip, via2_chip;
+
+/* scc.c, scsi.c */
+extern const struct chip scc_chip;
+void scc_reset(void);
 extern const uint32_t via_ticks;     /* MAME's count per loop: the rate's reference */
 uint32_t via_khz(uint32_t t);        /* that count as the VIA clock, in kHz */
 void via_timers(const struct chip *a, struct result *ra, const struct chip *b, struct result *rb);

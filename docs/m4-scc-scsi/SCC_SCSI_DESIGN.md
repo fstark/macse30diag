@@ -283,7 +283,7 @@ Rule 4: the serial ports' drivers stay off (RTS never set), DTR never set, WR11 
 
 - A SCSI device being selected: the test never selects; MAME's CD-ROM would answer, and no case may try.
 - The serial port's driver staying off: MAME has no driver chip.
-- The SCC's D/C line: a tap cannot move a write to another port; the D/C check runs in every case on the good path.
+- The SCC's D/C and A/B lines: a tap cannot move a write to another port, and the two channels share one register pointer; both checks run in every case on the good path. (`scc-ab` was dropped in phase 2: a read-only alias reads as `no answer`.)
 - SCC recovery time: MAME does not model it.
 - A real floating bus: MAME's bus reads released.
 

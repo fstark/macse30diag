@@ -6,7 +6,7 @@ Spec: [SCC_SCSI.md](SCC_SCSI.md)
 | Phase | Description | Status |
 |-------|-------------|--------|
 | 1 | One walk for every chip: access through rd/wr; bench faults for the SCC and SCSI | Done 2026-11-21 |
-| 2 | The serial chip: reset, registers, its line | |
+| 2 | The serial chip: reset, registers, its line | Done 2026-11-21 |
 | 3 | The serial chip: clock, interrupt, loopback | |
 | 4 | The SCSI chip: registers and bus lines | |
 | 5 | Docs, for the real SE/30, and the picture | |
@@ -21,7 +21,14 @@ Test gate:  `make test`
 - `struct chip` as the reviewed design §4, with `found` and `more`: the VIA's found text and its timer and interrupt lines moved from `walk.c` to `via.c` (`via_found`, `via_more`). `walk_evidence` draws what is common.
 - Every walk access now goes through the probes (M2 probed only the first ones): a bus error anywhere in the walk is `no answer`.
 - The 42 earlier cases pass unchanged but for the title: the VIA lines, counts and timings are exactly M2's.
-- The bench's SCC and SCSI faults are in `tests/bench.lua`; `scc_alias_ab` gets its pointer bookkeeping in phase 2, with its first case.
+- The bench's SCC and SCSI faults are in `tests/bench.lua`.
+
+**Phase 2** (2026-11-21):
+
+- **`scc-ab` dropped, A/B not injectable.** A read tap can make channel A's control port read channel B's, even with the pointer bookkeeping, but a real broken A/B line moves the writes too: with reads alone, the ROM's first probe never sees its own value and the case reads `no answer`. Moving the writes in MAME would land them in the wrong register, since the two channels share one register pointer (`z80scc.cpp:2313-2320`). A/B joins D/C as not injectable; both checks run on the good path in every case. `scc_alias_ab` is gone from the bench.
+- `walk_evidence` writes `not tested: data lines` alone when a chip has nothing else to leave untested (the SCC in this phase).
+- `scc_reset` is called at the start of `c_main`, before the VIA tests.
+- 44 cases pass (42 + `scc-stuck`, `scc-silent`).
 
 ---
 
@@ -90,7 +97,7 @@ Every case: title `SE/30 DIAG 0.4` (`report.S`). Nothing else changes.
 
 ### Fence
 
-- [ ] `make test` passes, 45 cases
+- [ ] `make test` passes, 44 cases
 - [ ] Commit: `"m4: phase 2 — the serial chip's registers"`
 
 ---

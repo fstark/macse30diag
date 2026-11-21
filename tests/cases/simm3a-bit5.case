@@ -10,7 +10,7 @@ fault: ram_stuck(0, 0x3FFFFF, 5, 0)
 ║ VIA2 UK11         registers, interrupt, clock 783 kHz      ✓ ║
 ║ Main RAM          SIMM3+4: 4 x 1MB   SIMM1+2: 4 x 1MB      × ║
 ║   SIMM3A: data bit 5 reads 0 whatever is written             ║
-║                                                              ║
+║ SCC UG12          registers                                ✓ ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

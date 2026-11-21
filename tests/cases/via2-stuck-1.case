@@ -11,7 +11,7 @@ fault: via_stuck(2, 3, 1)
 ║   data bit 3 reads 1 whatever is written                     ║
 ║   not tested: timers, interrupt                              ║
 ║ Main RAM          not tested: needs VIA2                   – ║
-║                                                              ║
+║ SCC UG12          registers                                ✓ ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

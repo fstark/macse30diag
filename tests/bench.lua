@@ -243,17 +243,6 @@ function scc_silent(x)
     chip_change("scc", SCC, SCC_SIZE, function(a, mask, b) return x end)
 end
 
--- A/B with no effect on reads: channel A's control port reads channel B's.
-function scc_alias_ab()
-    chip_change("scc", SCC, SCC_SIZE, function(a, mask, b)
-        local addr = byte_addr(a, mask)
-        if (addr - SCC) & 6 ~= 2 then
-            return b
-        end
-        return guarded_read(addr - 2)
-    end)
-end
-
 -- One port's reads xor x.
 function scc_xor(port, x)
     chip_change("scc", SCC, SCC_SIZE, function(a, mask, b)
