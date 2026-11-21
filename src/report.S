@@ -136,29 +136,18 @@ report:
         CALL1   frame
         TEXT    s_title
 
-        | The summary, row 40: drawn while CRC_READ is still there.
+        | The summary, row 40, only when video RAM failed: the report stops
+        | here. Drawn while CRC_READ is still there. Otherwise C draws it.
+        VRAM_FAULT
+        beq     2f
         AT      40, 0
-        moveq   #0,%d1
+        lea     s_1_fault,%a0
         cmp.l   CRC_STORED,CRC_READ
         beq     1f
-        addq.l  #1,%d1
-1:      VRAM_FAULT
-        beq     2f
-        addq.l  #1,%d1
-2:      lea     s_no_fault,%a0
-        tst.l   %d1
-        beq     3f
-        lea     s_1_fault,%a0
-        cmp.l   #1,%d1
-        beq     3f
         lea     s_2_faults,%a0
-3:      CALL1   draw_text
-        VRAM_FAULT
-        beq     4f
+1:      CALL1   draw_text
         TEXT    s_stops
-        bra     5f
-4:      TEXT    s_no_more
-5:
+2:
 
         | Step 1, row 3: if this shows, the code runs.
         AT      3, 0
@@ -196,7 +185,7 @@ report:
         bne     1f
         COLUMN  COL_OK
         TEXT    s_ok
-        bra     halt
+        bra     c_entry                 | video RAM passed: the workspace, and C
 1:      COLUMN  COL_FAIL
         TEXT    s_fail
 
@@ -305,7 +294,7 @@ report:
         bra     halt
 
         .section .rodata
-s_title:        .asciz  "SE/30 DIAG 0.1"
+s_title:        .asciz  "SE/30 DIAG 0.2"
 s_cpu:          .asciz  "CPU and ROM"
 s_running:      .asciz  "code is running"
 s_rom:          .asciz  "ROM checksum"
@@ -332,8 +321,12 @@ s_bad_cell:     .asciz  "  bad cell "
 s_wrote:        .asciz  ": wrote "
 s_read:         .asciz  ", read "
 s_more_cells:   .asciz  " more bad cells"
-s_no_fault:     .asciz  "No fault."
 s_1_fault:      .asciz  "1 fault."
 s_2_faults:     .asciz  "2 faults."
-s_no_more:      .asciz  " Nothing more is tested in this version."
 s_stops:        .asciz  " The report stops here: later tests need video RAM."
+
+| The exception handler of start.S.
+        .globl  s_stopped, s_at, s_blank
+s_stopped:      .asciz  "Stopped: exception "
+s_at:           .asciz  " at "
+s_blank:        .asciz  "                                                            "

@@ -1,0 +1,80 @@
+| crt.S: from assembly to C, and what C cannot write itself.
+| See docs/m2-vias/VIAS_DESIGN.md, sections 4 and 5.1.
+|
+| C calls these with GCC's m68k ABI: arguments on the stack, the result in
+| %d0; %d0 %d1 %a0 %a1 may be destroyed, every other register is kept.
+
+#include "hw.inc"
+#include "regs.inc"
+
+        .text
+
+| c_entry: video RAM passed (report.S). CRC_READ (%d7) is still the CRC read.
+| The stack goes in page 1, the vectors stay the image's once the overlay is
+| off (VBR), .bss is cleared, and main gets whether the ROM checksum failed.
+        .globl  c_entry
+c_entry:
+        lea     STACK_TOP,%sp
+        move.l  #ROM_BASE,%d0
+        movec   %d0,%vbr
+        lea     _bss_start,%a0
+        lea     _bss_end,%a2
+        moveq   #0,%d0
+1:      cmpa.l  %a2,%a0
+        bhs     2f
+        move.l  %d0,(%a0)+
+        bra     1b
+2:      moveq   #0,%d0
+        cmp.l   CRC_STORED,CRC_READ
+        beq     3f
+        moveq   #1,%d0
+3:      move.l  %d0,-(%sp)              | c_main(rom_fault)
+        jsr     c_main
+        bra     halt
+
+| void text_at(int row, int col, const char *s): s on screen row row, column
+| col inside the frame, through the M1 routine draw_text.
+        .globl  text_at
+text_at:
+        movem.l %d2/%a2/%a5/%a6,-(%sp)
+        move.l  20(%sp),%d0             | row
+        moveq   #9,%d1
+        lsl.l   %d1,%d0                 | * ROWSTRIDE
+        add.l   24(%sp),%d0             | col
+        add.l   #TEXT0+2,%d0
+        move.l  %d0,CUR
+        move.l  28(%sp),%a0
+        CALL1   draw_text
+        movem.l (%sp)+,%d2/%a2/%a5/%a6
+        rts
+
+| void set_ipl(int level): SR = supervisor, interrupt mask level.
+        .globl  set_ipl
+set_ipl:
+        move.l  4(%sp),%d0
+        and.w   #7,%d0
+        lsl.w   #8,%d0
+        or.w    #0x2000,%d0
+        move.w  %d0,%sr
+        rts
+
+| void busy_loop(uint32_t n): n turns of the same two instructions, so that
+| its time is fixed for the timers' clock check; n = 0 is taken as 1. The
+| instruction cache is on during the loop: after the first turn it runs from
+| the cache, at the 68030's own speed, not the ROM SIMM's.
+        .globl  busy_loop
+busy_loop:
+        move.l  4(%sp),%d0
+        bne     1f
+        moveq   #1,%d0
+1:      move.l  #0x0009,%d1             | CACR: clear and enable the instruction cache
+        movec   %d1,%cacr
+2:      subq.l  #1,%d0
+        bne     2b
+        move.l  #0x0008,%d1             | CACR: clear, cache off
+        movec   %d1,%cacr
+        rts
+
+| void stop(void): the end of the report.
+        .globl  stop
+stop:   bra     halt

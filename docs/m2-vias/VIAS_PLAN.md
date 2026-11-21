@@ -5,7 +5,7 @@ Spec: [VIAS.md](VIAS.md)
 
 | Phase | Description | Status |
 |-------|-------------|--------|
-| 1 | C runtime: workspace, vectors, exception handler, C summary | |
+| 1 | C runtime: workspace, vectors, exception handler, C summary | Done 2026-11-21 |
 | 2 | The register walk: answer, register lines, data lines | |
 | 3 | VIA timers and their clock | |
 | 4 | VIA interrupts, the exception case, the whole report | |
@@ -16,7 +16,14 @@ Test gate:  `make test`
 
 ## Implementation notes
 
-(Filled in by the executor: where a phase differed from the plan, and why.)
+**Phase 1** (2026-11-21):
+
+- The C entry point is `c_main`, not `main`: GCC warns (`-Wmain`, an error with `-Werror`) about a `main` that does not return `int`.
+- C objects are built as `build/NAME_c.o`: `text.c` and `text.S` would both make `build/text.o`.
+- The vectors 3 to 31 have named stubs `exc_N`, 32 to 255 an 8-byte stub each from `exc_stubs`.
+- `report.S` keeps M1's summary code only for the video RAM fault path, where the count is 1 or 2 and the report stops: `s_no_fault` and `s_no_more` are gone from it.
+- All 13 M1 cases pass with the title 0.2; `clean` and `rom-bit` now get their summary from C.
+- The exception handler is exercised by the case `exception` in phase 4.
 
 ---
 

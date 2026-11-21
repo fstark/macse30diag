@@ -19,3 +19,8 @@
 #define LINE            64
 #define ROWSTRIDE       512
 #define TEXT0           0xFE008100      /* PIC + 3 * LINE: row 0, column 0 */
+
+| The workspace, from M2: page 1 of video RAM. .bss from VRAM up (rom.ld),
+| the stack from STACK_TOP down, 4K. docs/m2-vias/VIAS_DESIGN.md, section 3.
+#define STACK_TOP       0xFE008000
+#define STACK_LOW       0xFE007000
