@@ -31,7 +31,7 @@ Decided by Fred:
 - No chip-level simulator (bodgewire) in the loop: too slow to give a usable Mac, and not needed without board locations.
 - Real hardware is one healthy SE/30 and a ROM-inator as the ROM SIMM, flashed as four chips. There is no broken board to test on.
 - MAME is the test bench of every milestone but the last. All the runs on the real SE/30 are in the last milestone, close together, with as many flashes as it takes. A run costs two flights of stairs and a slow flash, and runs spread over weeks cost far more than the same runs in one sitting.
-- Text in an 8×8 font: 64 columns and 42 rows. A taller font would leave fewer rows for evidence lines.
+- Text in an 8×8 font: 64 columns and 42 rows. A taller font would leave fewer rows for evidence lines. **Changed 2026-11-29 (M7):** 8×10, 34 rows: on the real SE/30's screen the rows ran together.
 - The report is in a frame of box characters, from M1. Expected reports are compared as text, so a frame added late would mean rewriting each of them.
 - Everything up to and including the Video RAM result is drawn with no workspace, so a video RAM fault is reported on the screen it damages. If the part of video RAM that holds the picture does not work, nothing can be read: accepted.
 - The workspace (stack, variables) is in video RAM. The ROM never uses main RAM for itself.
@@ -67,7 +67,7 @@ Decided by Fred ([docs/m6-passes/PASSES.md](m6-passes/PASSES.md)):
 - It goes in 1 MB parts that alternate between SIMM3A-SIMM4B and SIMM1A-SIMM2B: every read reaches the four SIMMs of a bank at once, so a SIMM cannot be tested alone, and all eight are tested within the first 2 MB.
 - A RAM zone at the bottom of the screen shows the RAM pass, the SIMMs under test (or `paused`), the MB done to 0.1 MB, and a bar. No addresses.
 - A bad cell is reported under Main RAM, which turns ×: the SIMM, its data bit, how many wrong reads.
-- A fault that came and went keeps its × and the evidence of every pass, merged, with a line saying how often it failed. A steady fault gets no such line.
+- A fault that came and went keeps its × and the evidence of every pass, merged, with a line saying how often it failed. A steady fault gets no such line. **Changed 2026-11-29 (M7):** its verdict is `~`.
 - Video RAM's data and address lines are checked again in every pass (open point 12).
 - First pass only, as they act outside the board: the tone, the clock's write, the SCSI bus reset, asking the floppy drives whether they are there. Each runs the first time its test gets to it.
 
@@ -77,8 +77,8 @@ Decided by Fred ([docs/m5-rest/REST.md](m5-rest/REST.md)):
 
 - The tests use the real ADB firmware: MAME runs the controller's own Apple firmware. Fred's Apple files live in `apple/`, ignored by git; `make test` needs `342s0440-b.bin` there. The video ROM in the tests is our own stand-in, with one case for Fred's real one.
 - The clock chip is read, then write-protected: the one write, the "final write" Apple asks for after a read. Rule 4 now says the clock's time and settings are left alone.
-- The clock line shows the date and time it holds; a date before 1989 says the battery BT1 may be flat, which is not a board fault.
-- A tone plays on the first pass, once the sound chip passed: the amplifier and the speaker can only be heard. Its line, under the sound line, names the parts to check.
+- The clock line shows the date and time it holds; a date before 1989 says the battery BT1 may be flat, which is not a board fault. **Changed 2026-11-29 (M7):** `date before 1989: set it; if lost again, battery BT1`: on Fred's board the battery was fine and the date only set to 1983.
+- A tone plays on the first pass, once the sound chip passed: the amplifier and the speaker can only be heard. Its line, under the sound line, names the parts to check. **Changed 2026-11-29 (M7):** the ROM times the tone itself; the chip's sample rate and interrupt are no longer checked.
 - The floppy drives are asked whether they are there, through their status lines only. A missing drive, keyboard or mouse is not a fault.
 - The sound chip's, the FPU's and the video ROM's evidence names their pins. The FPU line does not name the chip (MAME's answers as a 68881).
 
@@ -86,7 +86,7 @@ Decided by Fred ([docs/m5-rest/REST.md](m5-rest/REST.md)):
 
 Decided by Fred, the user first (AGENTS.md):
 
-- The verdict is one glyph at the end of the line: ✓ passed, × failed or no answer, – not tested, with the reason in place of what was found.
+- The verdict is one glyph at the end of the line: ✓ passed, × failed or no answer, – not tested, with the reason in place of what was found. **Changed 2026-11-29 (M7):** the verdict comes first, at the left, next to the test's name.
 - A chip's line gives its position as the board prints it (`VIA1 UK12`); video RAM faults name the chip and pin (`UC6 pin 6 (D29)`).
 - The VIA lines give the clock in kHz; a crash says the ROM crashed and asks for a report.
 
@@ -95,12 +95,23 @@ Decided by Fred, the user first (AGENTS.md):
 Decided by Fred ([docs/m3-ram/RAM.md](m3-ram/RAM.md)):
 
 - Step 5 sizes each bank and tests its data and address lines; its cells come with the passes (M6).
-- A report that could pass the frame is capped: per bank one line per SIMM, at most 5 address lines (or 4 and `and K more`); past row 38, `and more not shown`. **From M6:** past row 36, the RAM zone taking rows 37 and 38.
+- A report that could pass the frame is capped: per bank one line per SIMM, at most 5 address lines (or 4 and `and K more`); past row 38, `and more not shown`. **From M6:** past row 36, the RAM zone taking rows 37 and 38. **From M7:** past row 28, the RAM zone taking rows 29 and 30.
 - Inside a SIMM, data bits are the SIMM's own; address lines are the CPU's.
 - Main RAM runs only when both VIAs' register and data lines passed; otherwise not tested (–), `needs VIA1` (or VIA2).
 - The sockets are named as on the schematic, SIMM1A to SIMM4B; the board prints one label per pair.
 - **On the screen, a bank is named by its labels** (2026-11-21): `SIMM3+4` (Apple's bank A) and `SIMM1+2` (bank B), with SIMM sizes as sold (`256K`, `1MB`, `4MB`, `16MB`). Nothing on the board says A or B. Which socket of a pair is `SIMMnA` is settled in M7, and its name may then change to the socket's position.
 - The MAME cases run at 8 MB unless they say otherwise; one case per other size: 1, 2, 4, 5, 16 and 128 MB.
+
+## Decisions (2026-11-29, M7)
+
+Decided by Fred after the first runs on his SE/30 ([docs/m7-real/REAL.md](m7-real/REAL.md), [docs/probe/PROBE.md](probe/PROBE.md)):
+
+- No more investigation rounds: a run costs about 20 minutes. What is still unknown is in `TODO.md`.
+- The beep always plays, timed by the ROM; the sound line gets ✓ when the chip's memory passes. Its sample rate and interrupt: later.
+- An 8×10 font, 34 rows; the frame's and the bar's characters fill the 10 lines.
+- The verdict first; `~` for a test that failed in some passes and passed in others.
+- The interrupt button shows four monitor patterns, one per press; the fifth press goes back to the report, the tests going on.
+- The cell test covers every data bit, also those the quick test found bad.
 
 ## Rules
 
@@ -143,39 +154,41 @@ An open line does not read as 0. It reads as what was last on the bus, which can
 
 ## The report
 
-512×342 pixels in an 8×8 font give 64 columns and 42 rows. The frame takes two rows, and on each side one column and one column of margin: the lines inside it have 60 columns and 40 rows. One line per test: name, what was found, verdict. Evidence lines follow a failed test, indented.
+512×342 pixels in an 8×10 font give 64 columns and 34 rows (M7: lines 1 to 340). The frame takes two rows, and on each side one column and one column of margin: the lines inside it have 60 columns and 32 rows. One line per test: verdict, name, what was found. Evidence lines follow, indented to column 4. The title row says the interrupt button shows the screen patterns.
 
 ```
 ╔══════════════════════════════════════════════════════════════╗
-║ SE/30 DIAG 0.6                                        PASS 5 ║
+║ SE/30 DIAG 0.7  Interrupt button: screen patterns     PASS 5 ║
 ╟──────────────────────────────────────────────────────────────╢
-║ CPU and ROM       code is running                          ✓ ║
-║ ROM checksum      3A7F19C2                                 ✓ ║
-║ Video RAM         64K in UC6, UC7                          ✓ ║
-║ VIA1 UK12         registers, interrupt, clock 783 kHz      ✓ ║
-║ VIA2 UK11         registers, interrupt, clock 783 kHz      ✓ ║
-║ Main RAM          SIMM3+4: 4 x 1MB   SIMM1+2: 4 x 256K     × ║
-║   SIMM3A: data bit 5 reads 1 whatever is written             ║
-║   SIMM1+2: address line 7 has no effect                      ║
-║ SCC UG12          registers, interrupt                     ✓ ║
-║ SCSI UI12         registers                                × ║
-║   data bit 7 reads 0 whatever is written                     ║
-║ Sound UE10        no answer                                × ║
-║ SWIM UJ11         registers, drives on J8 and J6           ✓ ║
-║ Clock chip UK4    1 Hz, seconds, 2026-11-21 14:05          ✓ ║
-║ ADB UL11          controller, keyboard, mouse              ✓ ║
-║ FPU UI5           registers, arithmetic                    ✓ ║
-║ Video ROM UK6     checksum 4F71FF1A                        ✓ ║
+║ ✓ CPU and ROM       code is running                          ║
+║ ✓ ROM checksum      3A7F19C2                                 ║
+║ ✓ Video RAM         64K in UC6, UC7                          ║
+║ ✓ VIA1 UK12         registers, interrupt, clock 783 kHz      ║
+║ ~ VIA2 UK11         registers, interrupt, clock 783 kHz      ║
+║     came and went: failed in 1 of 5 passes, last in pass 3   ║
+║ × Main RAM          SIMM3+4: 4 x 1MB   SIMM1+2: 4 x 256K     ║
+║     SIMM3A: data bit 5 reads 1 whatever is written           ║
+║     SIMM1+2: address line 7 has no effect                    ║
+║ ✓ SCC UG12          registers, interrupt                     ║
+║ × SCSI UI12         registers                                ║
+║     data bit 7 reads 0 whatever is written                   ║
+║ × Sound UE10        no answer                                ║
+║ ✓ SWIM UJ11         registers, drives on J8 and J6           ║
+║ ✓ Clock chip UK4    1 Hz, seconds, 2026-11-21 14:05          ║
+║ ✓ ADB UL11          controller, keyboard, mouse              ║
+║ ✓ FPU UI5           registers, arithmetic                    ║
+║ ✓ Video ROM UK6     checksum 4F71FF1A                        ║
 ╟──────────────────────────────────────────────────────────────╢
 ║ RAM cells, pass 1: SIMM1A 1B 2A 2B  5.3 of 16 MB  ███░░░░░░░ ║
 ╟──────────────────────────────────────────────────────────────╢
-║ 3 faults. The tests repeat until power off.                  ║
+║ 4 faults. The tests repeat until power off.                  ║
 ╚══════════════════════════════════════════════════════════════╝
 ```
 
 | Verdict | Meaning |
 |---|---|
 | ✓ | Every check of the test passed. |
+| ~ | It failed in some passes and passed in others (M7): the line under it says how often. |
 | × | A check failed, evidence lines follow; or, with `no answer` in place of what was found, nothing comes back from the chip. |
 | – | Not tested: a step this test needs has failed, and the line says which (`not tested: needs VIA2`). |
 
@@ -192,7 +205,8 @@ A chip's line names it and its position, as the board prints them (`VIA1 UK12`):
 | timer does not count, seconds do not advance | the chip's clock |
 | no answer | chip select, power or a dead chip: they cannot be told apart |
 
-- A failure seen in any pass stays on the screen, with the evidence of every pass merged; when the test also passed in some pass, `came and went: failed in K of N passes, last in pass L`. `PASS n` counts the passes; the RAM zone counts its own RAM passes.
+- A failure seen in any pass stays on the screen, with the evidence of every pass merged; when the test also passed in some pass, `~` and `came and went: failed in K of N passes, last in pass L`. `PASS n` counts the passes; the RAM zone counts its own RAM passes.
+- The interrupt button (M7): each press shows the next of four patterns for the monitor (a grid, circles, fine dots, white), served between two tests within about 2 s; the fifth press brings the report back and the tests go on.
 - No key is needed at any point: ADB may be dead.
 
 ## Hardware facts used
@@ -235,6 +249,12 @@ Read on 2026-11-20 from MAME's source (`src/mame/apple/macii.cpp`) and the Retro
 | SWIM | UJ11, at `$5001 6000` mirrored to `$50F1 6000`, register n at + n × `$200` (its A0-A3, pins 37, 40, 41, 42, are A9-A12). IWM mode after reset: each access flips a switch; the newer mode by `$57 $17 $57 $57` to register F. Drives: J8 (drive 1), J6 (drive 2), SEL on VIA1 PA5; a drive acts only on an LSTRB pulse. **On the board, IWM mode:** the access that turns Q6 on (D) reads `$FF`, the next access (E) the status, `$80` at power on, the same on all four byte lanes; MAME reads the new register on the switching access itself | `macii.cpp:393-412`, `876-887`, `906`, `1054`; `swim1.cpp`; `floppy.cpp:3242-3357`; IM III pp.III-33 to 36; Guide p.347; Fred's SE/30, investigation ROM, 2026-11-29 |
 | Clock chip | UK4: data on VIA1 PB0, clock PB1, enable PB2; the 1 Hz on VIA1 CA2 (UK12 pin 43). Seconds since 1904 by `$81 $85 $89 $8D`; `$35` write protection; MAME shifts on the falling edge, IM III's order on the rising one. MAME starts from `-rtc` or the host's time | `macii.cpp:433`, `449-451`, `936`; `macrtc.cpp`; IM III pp.III-37, 38 |
 | ADB | UL11 (342S0440-B) runs its own firmware (MAME too: a zero file is a dead controller); VIA1 PB4-5 the state, PB3 its interrupt, CB1/CB2 and the shift register the bytes. MAME's keyboard (2) and mouse (3) answer Talk register 3 | `adbmodem.cpp`; `macadb.cpp`; Guide pp.293, 314-322; Linux `via-macii.c` |
+| ADB on the board | after a Talk register 3 the controller keeps polling that device on its own, holds its reply and turns PB3 on; the next Talk gets the held reply at once (`2F 194 H 6D+196 01+196 00-197`). M7's ADB test collects it first | investigation ROM round 2, 2026-11-29 (docs/probe/PROBE.md) |
+| Sound chip on the board | plays FIFO samples written at `$000`/`$400`, mode 1, stereo; its status `$804` reads `$00` while playing and no flag reaches VIA2 CB1 in 300 ms; from `$800` at power on: `00 01 80 00 00 00 03 00 …` (MAME: all `00`) | investigation ROM rounds 1 and 2, 2026-11-29 |
+| VIA count on the board | the busy loop's VIA count is 8058 against MAME's 8025 (`clock 787 kHz` on the line): the 68030 runs the loop 0.4% slower than MAME, not a VIA clock | investigation ROM round 1, 2026-11-29 |
+| busy_loop | 20 000 turns give 8025 counts of a VIA timer at 783.36 kHz: about 0.51 µs a turn | `via.c:45-48` |
+| The interrupt switch | level 7, autovector 31: the ROM counts presses there from M7. Unverified: the Guide and the MC68030 User's Manual (level 7 taken on each change to it), pages to cite; which of the programmer's switch's buttons it is | M7 design 2.1 |
+| Screen rows | from M7, 34 rows of 10 lines: row r at `$FE00 8080 + 640 r` | M7 design 5.2 |
 | FPU | MC68882, UI5, on D0-D31; MAME always has one, inside the CPU (no tap reaches it), answering as a 68881. FPIAR holds 32 bits; every arithmetic instruction loads it with its own address | `m68030.cpp:21-25`; `m68kfpu.cpp:1488`, `2457`; schematic pin matrix |
 
 The ROM does not touch VIA1 before step 4, so it relies on the reset state for the first three steps: page 2 shown, overlay on.
@@ -245,6 +265,7 @@ The ROM does not touch VIA1 before step 4, so it relies on the reset state for t
 |---|---|---|
 | Assembling, compiling, linking | `m68k-elf-binutils` 2.47 and `m68k-elf-gcc` 16.2.0, from Homebrew. One toolchain for the assembly and the C, built with `-m68030 -ffreestanding -nostdlib`: no C library. | installed 2026-11-21, built from source |
 | Running and debugging | `mame` 0.289, from Homebrew, driver `macse30` | installed 2026-11-21, from a bottle |
+| On Fred's Linux machine | Ubuntu 24.04's `gcc-m68k-linux-gnu` 13.3 and `binutils-m68k-linux-gnu` 2.42 (the Makefile takes `m68k-linux-gnu-` when there is no `m68k-elf-gcc`); MAME 0.289 built from its tag with only the Mac II driver (`make SUBTARGET=macse30 SOURCES=src/mame/apple/macii.cpp USE_QTDEBUG=0`), named in `local.mk` (not committed) | installed 2026-11-29 |
 | Building | a Makefile: `make`, `make test`, `make run` | written in M1 |
 | Real board | Fred's ROM-inator as the ROM SIMM, flashed as four chips | owned |
 | ROM SIMM chips | four files of 512K, `uc1.bin` to `uc4.bin`, 2M in all; the first byte of each 32-bit word (D24-D31) on `uc4`, then `uc3`, `uc2`, the last (D0-D7) on `uc1`. Joined in that order, the set reads as Apple's code and text (488 known strings against at most 60 in any other order); its first long, `$369D3E50`, is not Apple's sum of the words over 256K, 512K, 1M or 2M | Fred's dump of his ROM-inator, the known-good set, 2026-11-29 |
@@ -284,7 +305,7 @@ What only a run can settle. Each milestone adds its rows, and the last milestone
 | What a read returns where no chip answers: a bus error or a floating value (open point 4) | To design with the register walk. | The walk handles both. This says which one a NO ANSWER is on a real board. |
 | The tone (open point 23) | Listen at power on, with the speaker, then headphones on J1. | A short beep, no click: as designed. Nothing: UB10, UB11, the speaker. A click: soften the start. |
 | The sound chip's memory and registers (open point 23) | The sound line on the healthy board. | ✓: as designed. A pin line on the healthy board: the real chip keeps less than MAME's; change the test. |
-| The sample rate | The sound line. | `22.3 kHz`: as the Guide (22.255 kHz). `22.1`: the chip runs from Y3 (22.05 kHz). |
+| The sample rate | The sound line. | **Not measured from M7**: on the board neither the status nor the interrupt moved (investigation ROM, 2026-11-29). `TODO.md` item 4. |
 | The SWIM's registers (open point 24) | The SWIM line. | ✓: as designed. A line fault on the healthy board: the real chip's status or setup differs. |
 | The drives (open point 24) | A board with its internal drive, nothing on J6, a disk in the drive. | `drive on J8, none on J6`, no sound from the drive, the disk unchanged: as designed. `drives on J8 and J6`: J6's sense has no pull-up; "no drive" cannot be trusted there. |
 | The clock chip (open point 25) | The clock line. | The right date and time: as designed. A date in 2040 or 1904 on a board whose clock is set: the edge is wrong. |
@@ -317,6 +338,13 @@ What only a run can settle. Each milestone adds its rows, and the last milestone
 | `J4` on the board | The board, by the DB-25. | Printed: as the screen says. Not: name the connector as printed. |
 | The SCSI interrupt and parity (open point 21) | At the board, if wanted: add the tests. | — |
 | The passes run | Leave it on 10 minutes. | `PASS` keeps counting and every line stays ✓: as designed. A line that turns × on a healthy board: a test that does not leave its chip as it found it. |
+| The interrupt switch (M7) | Which of the programmer's switch's two buttons is it? Press it once (the first pattern comes within about 2 s), then again, four times, then a fifth. | Patterns 1 to 4, then the report back, the passes going on: as designed. Two patterns for one press: the switch bounces past 300 ms; lengthen it. Nothing: the switch is not level 7 on this board. The tests start again from the checksum: that was the reset button. |
+| The grid (M7) | Pattern 1. | The border at the edges of the glass, the squares square: the monitor is set. Else: height, width, centring. |
+| The tone, timed by the ROM (M7) | Listen once, at the first pass. | A beep of about a third of a second: as designed. A click only: the chip does not play at the ROM's pace; `TODO.md` item 4. |
+| ADB, the held reply (M7) | The ADB line over 10 passes, keyboard and mouse plugged in. | ✓ every pass: as designed. `~`: a held reply the ROM did not collect; its line says how often. `×` with `interrupt to VIA1 PB3 stays on` every pass: three collections are not enough on the real controller; `TODO.md`. |
+| The 8×10 text (M7) | Read the screen at arm's length. | Readable, the frame unbroken: as designed. |
+| A removed SIMM, from M7 | Main RAM after the first slices. | `SIMMnX: missing or dead` from the quick test, then `SIMMnX: 8 bits wrong N times in the cell test`: the cell test now tests it too. |
+| A press with no report (M7) | Press during the first second, or after a video RAM fault. | Nothing changes on the screen: as designed (no workspace yet, or the report stopped). |
 | The cell test's speed | Time one RAM pass with a watch, at the board's RAM size. | Near MAME's 5.5 s per MB: as measured in MAME. Much slower: the march can be sped up (unrolled loops). |
 | The RAM zone moves | Watch it during a slice. | The MB count moves about every half second: as designed. |
 | A bad SIMM, by hand | Tape over one SIMM contact (to try), or a SIMM known bad. | Its socket named under Main RAM within the first slice. |
@@ -334,7 +362,7 @@ M1 to M6 are done in MAME. M7 holds every run on the real SE/30.
 | M4 SCC and SCSI | two more tables for the register walk | the cases with injected bus faults give their expected reports. **Done 2026-11-21** ([docs/m4-scc-scsi/](m4-scc-scsi/)) |
 | M5 The rest | sound, SWIM, clock chip, ADB, FPU, video ROM | every line reads as expected in MAME, and what MAME cannot model is on the list for the real SE/30. **Done 2026-11-21** ([docs/m5-rest/](m5-rest/)) |
 | M6 Passes | repeated passes, the long RAM test | a fault injected in one pass only is caught and stays on the screen. **Done 2026-11-21** ([docs/m6-passes/](m6-passes/)) |
-| M7 Real SE/30 | `make simm`, checked against the known-good set; then the runs, working through "For the real SE/30" | every line ends in ✓ on the healthy SE/30, and a removed SIMM is reported at its socket |
+| M7 Real SE/30 | `make simm`, checked against the known-good set; then the runs, working through "For the real SE/30" | every line ends in ✓ on the healthy SE/30, and a removed SIMM is reported at its socket. **In progress:** `make simm` and the SWIM fix done 2026-11-29; the fixes from the first runs in [docs/m7-real/](m7-real/), waiting for Fred's run |
 
 ## Not in scope
 
@@ -369,10 +397,10 @@ M1 to M6 are done in MAME. M7 holds every run on the real SE/30.
 20. The SCC's and SCSI chip's real addresses and register spacing on the SE/30: the Guide gives the SCC's range only.
 21. The SCSI interrupt (IRQ to VIA2 CB2: MAME inverts it, the schematic shows no inverter) and the parity line: to add in M7, at the board.
 22. The Z8530's recovery time between accesses, from its datasheet: the ROM waits about 4 µs.
-23. The real sound chip: its RAM reads back in mode 0, its volume register keeps bits 5-7, its state at power on, and the "empty" and "half" flags it raises at FIFO start (`asc.cpp:647-654`); whether the tone is heard, at volume 3 of 7, with no click.
+23. The real sound chip: its RAM reads back in mode 0, its volume register keeps bits 5-7, its state at power on, and the "empty" and "half" flags it raises at FIFO start (`asc.cpp:647-654`); whether the tone is heard, at volume 3 of 7, with no click. **2026-11-29 (investigation ROM):** its memory and pins pass; it plays FIFO samples in every way tried; its status stays `$00` and no interrupt reaches VIA2; its registers at power on are in the hardware facts. Why no flag: open, `TODO.md` item 4.
 24. The real SWIM: its status (bits 0-5 the mode), its newer mode's setup register at 13; the drives' "installed" sense with nothing on J6 (a pull-up?); a drive enabled for microseconds with no LSTRB stays still (and for up to 1 s with A2 stuck low); a board with LSTRB stuck high could eject a disk while the drive is enabled.
 25. The real clock chip's edge (IM III's order: the rising one). A read command garbled on a broken PB0 could become a write: writing the protection first too would shield it (Fred decided one write, at the end).
-26. ADB on the real VIA and controller: the 50 µs wait after the command byte, the real devices' register 3 replies, whether the controller holds a reply at power on.
+26. ADB on the real VIA and controller: the 50 µs wait after the command byte, the real devices' register 3 replies, whether the controller holds a reply at power on. **2026-11-29 (investigation ROM):** the waits work; the keyboard answers `6x 09`, the mouse `6x 01` (the first nibble's low bits random, as the protocol says); the controller holds a reply after a Talk register 3, and M7 collects it.
 27. A missing or dead FPU: a bus error from the glue (then `no answer`) or a hang.
 
 ## References

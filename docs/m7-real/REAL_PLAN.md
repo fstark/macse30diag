@@ -14,7 +14,7 @@ Spec: [REAL.md](REAL.md)
 | 7 | The cell test on every bit | **Done** |
 | 8 | The clock chip's line, the title 0.7 and its hint | **Done** |
 | 9 | The interrupt button's patterns | **Done** |
-| 10 | For the real SE/30, and the picture | |
+| 10 | For the real SE/30, and the picture | **Done** |
 | 11 | Runs on the real SE/30 | `Fred` |
 
 Build gate: `make`

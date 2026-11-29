@@ -54,7 +54,7 @@ There is no stack before M2: a call puts its return address in a register.
 
 ## Text
 
-- Every text routine takes `CUR`, the byte of the top line of a character cell, and leaves it after what it drew. Row r, column c of the screen is at `TEXT0 + 512 r + c`; column 0 inside the frame is screen column 2.
+- Every text routine takes `CUR`, the byte of the top line of a character cell, and leaves it after what it drew. Row r, column c of the screen is at `TEXT0 + 640 r + c` (M7: rows of 10 lines, glyphs of 10 bytes); column 0 inside the frame is screen column 2.
 - **Drawing never reads video RAM**: an injected read fault cannot spoil the picture.
 - The strings are ASCII. Codes 1 to 9 are the frame's box characters `═ ║ ╔ ╗ ╚ ╝ ─ ╟ ╢`, listed once in `tools/font.py`, which `tools/screen.py` also reads.
 
@@ -66,8 +66,8 @@ There is no stack before M2: a call puts its return address in a register.
 - **`volatile`** on every chip register; byte accesses only to an 8-bit chip (a word or long write writes the register 2 or 4 times).
 - **`diag.h`** is the one header: the assembly calls, the text, the register walk, the chips.
 - **Calls into assembly** follow GCC's m68k ABI: arguments on the stack, the result in `%d0`; `%d0 %d1 %a0 %a1` may be destroyed, the rest is kept. Assembly that calls an M1 text routine saves `%d2 %a2 %a5 %a6` (`text_at`).
-- **Text**: C draws through `text_at`; `report_line` and `evidence` take the next free row from 6 on; `summary` writes row 40.
-- **The user first** (AGENTS.md): a verdict is one glyph, `V_OK` ✓, `V_FAIL` ×, `V_SKIP` –, at the last column (codes 0x0E-0x10 of `tools/font.py`). A chip's line gives its position (`struct chip`'s `position`); numbers carry their unit.
+- **Text**: C draws through `text_at`; `report_line` and `evidence` take the next free row from 6 on; `summary` writes row 32 (M7).
+- **The user first** (AGENTS.md): a verdict is one glyph, `V_OK` ✓, `V_FAIL` ×, `V_SKIP` – (codes 0x0E-0x10 of `tools/font.py`), or `V_CAME` `~`, in the first column, the name at column 2, what was found at 20, evidence at 4 (M7: `COL_*` in `diag.h`). A chip's line gives its position (`struct chip`'s `position`); numbers carry their unit.
 - **A chip** is a `struct chip` (`walk.c` reads it), plus an `extra` function for what only it needs. The table is `aligned(4)`.
   - The walk reaches it only through its `rd` and `wr` (probed: a bus error is `no answer`); each data bit has its register and the bits it may hold (`walk_reg`, `walk_mask`); a register goes back to 0 before the walk moves on.
   - Its register lines are named as on the chip (`line_names`), and `untested` says what a line fault leaves untested.

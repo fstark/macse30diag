@@ -33,7 +33,7 @@ The part of the cell test run after one pass: 4 MB, in four parts of 1 MB that a
 _Avoid_: chunk, block
 
 **Came and went**:
-Said of a fault seen in some passes and not in others. Its line keeps the cross and says how often it failed.
+Said of a fault seen in some passes and not in others. Its line gets ~ (M7; the cross before) and says how often it failed.
 _Avoid_: intermittent (on the screen), flaky
 
 **Frame**:
@@ -69,7 +69,7 @@ Where the board prints a chip: a letter and a number on the grid printed along i
 _Avoid_: U-number, reference designator, location
 
 **Verdict**:
-The last column of a test's line: ✓ passed, × failed or no answer, – not tested.
+The first column of a test's line (M7; the last before): ✓ passed, × failed or no answer, – not tested, ~ came and went.
 _Avoid_: result, status
 
 **Terminated**:
@@ -91,3 +91,11 @@ _Avoid_: ROM mirror, boot map
 **ROM SIMM**:
 The programmable module that carries this ROM in place of the stock ROM.
 _Avoid_: SIMM alone, the chip
+
+**Interrupt button**:
+The button of the SE/30's programmer's switch that raises a level-7 interrupt (which of the two is to settle on the board). From M7 each press shows the next screen pattern.
+_Avoid_: NMI, programmer's key (on the screen)
+
+**Screen pattern**:
+One of the four pictures the interrupt button shows for adjusting the monitor: a grid, circles, fine dots, white.
+_Avoid_: calibration pattern, test pattern (a test is something else)
