@@ -258,4 +258,7 @@ void *memcpy(void *d, const void *s, unsigned long n);
 extern volatile uint32_t pass_number, pass_limit;
 void c_main(int rom_fault) __attribute__((noreturn));
 
+/* probe.c: the investigation ROM, built by make probe (docs/probe/PROBE.md) */
+void probe_main(void) __attribute__((noreturn));
+
 #endif

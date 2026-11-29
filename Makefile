@@ -36,7 +36,7 @@ CFLAGS  := -m68030 -Os -std=c11 -ffreestanding -fno-builtin -fno-common \
            -Wall -Wextra -Werror -Isrc -c
 LIBGCC  := $(shell $(CC) -m68030 -print-libgcc-file-name)
 
-.PHONY: all roms roms-real simm test run clean
+.PHONY: all roms roms-real simm probe test run clean
 
 all: $(IMAGE)
 
@@ -100,6 +100,27 @@ endif
 # The ROM SIMM's four chip files, uc1.bin to uc4.bin, for the flash.
 simm: $(IMAGE) tools/simm.py
 	$(PYTHON) tools/simm.py split $(IMAGE) $(B)/simm
+
+# The investigation ROM (docs/probe/PROBE.md): main.c with PROBE, plus
+# probe.c; its chip files in build/probe-simm, its MAME set in build/roms-probe.
+PROBE_IMAGE := $(B)/probe.rom
+PROBE_OBJS  := $(filter-out $(B)/main_c.o,$(OBJS)) $(B)/main_probe_c.o $(B)/probe_c.o
+
+$(B)/main_probe_c.o: src/main.c src/diag.h | $(B)
+	$(CC) $(CFLAGS) -DPROBE -o $@ $<
+
+$(B)/probe.elf: $(PROBE_OBJS) src/rom.ld
+	$(LD) -T src/rom.ld -o $@ $(PROBE_OBJS) $(LIBGCC)
+
+$(PROBE_IMAGE): $(B)/probe.elf tools/crc.py
+	$(OBJCOPY) -O binary --gap-fill 0xFF --pad-to 0x40040000 $< $@
+	$(PYTHON) tools/crc.py stamp $@
+
+probe: $(PROBE_IMAGE) roms tools/simm.py
+	$(PYTHON) tools/simm.py split $(PROBE_IMAGE) $(B)/probe-simm
+	mkdir -p $(B)/roms-probe/macse30
+	cp $(ROMDIR)/se30vrom.uk6 $(ROMDIR)/342s0440-b.bin $(B)/roms-probe/macse30/
+	cp $(PROBE_IMAGE) $(B)/roms-probe/macse30/97221136.rom
 
 test: all roms roms-real
 ifeq ($(ADBROM),)
