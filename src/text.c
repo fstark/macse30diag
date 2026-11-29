@@ -222,14 +222,25 @@ void zone_frame(void)
     text_at(ZONE_RULE, -2, rule);
 }
 
-void zone_text(const char *left, const char *right)
+/* The zone's last text, kept for the report's return after the patterns
+   (M7). */
+static char zone_left[COLUMNS + 1], zone_right[COLUMNS + 1];
+
+void zone_again(void)
 {
     char row[COLUMNS + 1];
 
     blank_row(row);
-    put_at(row, 0, left);
-    put_at(row, COLUMNS - len(right), right);
+    put_at(row, 0, zone_left);
+    put_at(row, COLUMNS - len(zone_right), zone_right);
     text_at(ZONE_ROW, 0, row);
+}
+
+void zone_text(const char *left, const char *right)
+{
+    copy(zone_left, left, sizeof zone_left);
+    copy(zone_right, right, sizeof zone_right);
+    zone_again();
 }
 
 void summary(int faults)

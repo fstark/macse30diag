@@ -17,7 +17,7 @@
         .rept   6                       | 25 to 30: the autovectors of levels 1 to 6
         .long   irq
         .endr
-        .long   exc_31                  | level 7, the interrupt switch: it stops the ROM
+        .long   nmi                     | level 7, the interrupt switch: the patterns (M7, crt.S)
         .set    n, 32
         .rept   224
         .long   exc_stubs + (n - 32) * 8

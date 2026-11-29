@@ -29,6 +29,7 @@ static uint8_t first_drives;
 #define CAPTURE(report)     (capture_begin(&now), (void)(report), capture_end())
 
 static int rom_fault;
+static uint32_t crc_read;               /* step 2's CRC: row 4 after the patterns */
 
 /* Main RAM's line: a cross too when the cell test found a fault, its lines
    after the line test's (design 6.3). */
@@ -58,6 +59,39 @@ static void redraw(void)
         faults += draw_kept(rest[i], 0);
     report_end();
     summary(faults);
+}
+
+static char *put_hex32(char *p, uint32_t v)
+{
+    int i;
+
+    for (i = 28; i >= 0; i -= 4)
+        *p++ = "0123456789ABCDEF"[v >> i & 0xF];
+    *p = 0;
+    return p;
+}
+
+/* The report back after the patterns (M7, design 5.9): the frame, rows 3 to
+   5 as report.S draws them (C runs only when video RAM passed), the title's
+   PASS, every kept result and the summary, the RAM zone. */
+static void redraw_all(void)
+{
+    uint32_t stored = *(const volatile uint32_t *)CRC_STORED_AT;
+    char found[COLUMNS + 1], *p;
+
+    screen_frame();
+    report_row(3, "CPU and ROM", "code is running", V_OK);
+    p = put_hex32(found, crc_read);
+    if (crc_read != stored) {
+        p = put_str(p, ", expected ");
+        put_hex32(p, stored);
+    }
+    report_row(4, "ROM checksum", found, crc_read == stored ? V_OK : V_FAIL);
+    report_row(5, "Video RAM", "64K in UC6, UC7", V_OK);
+    title_pass(pass_number);
+    redraw();
+    zone_frame();
+    zone_again();
 }
 
 static int one_pass(void)
@@ -144,13 +178,17 @@ static int one_pass(void)
     return faults;
 }
 
-void c_main(int fault)
+void c_main(int fault, uint32_t crc)
 {
     rom_fault = fault;
+    crc_read = crc;
+    patterns_redraw(redraw_all);
     kvc.ran = 1;                           /* video RAM's power-on test passed */
     zone_frame();
     cells_zone();                          /* "RAM cells: start after the first pass" */
     for (pass_number = 1;; pass_number++) {
+        if (pass_number > 1)
+            (void)patterns_poll();         /* a press, between two passes (M7) */
         title_pass(pass_number);
         if (pass_number > 1)
             cells_zone();                  /* paused */

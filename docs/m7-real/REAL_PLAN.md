@@ -13,7 +13,7 @@ Spec: [REAL.md](REAL.md)
 | 6 | ADB: the held reply collected | **Done** |
 | 7 | The cell test on every bit | **Done** |
 | 8 | The clock chip's line, the title 0.7 and its hint | **Done** |
-| 9 | The interrupt button's patterns | |
+| 9 | The interrupt button's patterns | **Done** |
 | 10 | For the real SE/30, and the picture | |
 | 11 | Runs on the real SE/30 | `Fred` |
 
@@ -26,6 +26,7 @@ From phase 1 on, both run with no variables on Fred's Linux machine (`local.mk`)
 
 - Phase 1: `tools/bench.py` run by itself still uses `mame` unless `MAME` is set; `make test` passes `local.mk`'s.
 - Phase 6: before the fix `adb-held` failed with `× ADB UL11 controller`, `interrupt to VIA1 PB3 stays on`, `not tested: keyboard, mouse`: the board's own symptom of the first run. `adb_report` follows `adb_test` (`40006678`, `4000680c`).
+- Phase 9: the rings are drawn by testing each dx against 4(r±½)² − 4dy² in integers, simpler than the design's `isqrt`, same pixels. The captions moved from rows 16-17 to 14-15 after viewing the grid: there they sit between two grid lines (141-160) instead of across the centre line; design and `pattern-4` changed with them. `press_at` worked as designed: `pattern-4` passes, so the registers were set.
 
 ---
 
@@ -193,7 +194,7 @@ A test's line whose evidence has `came and went:` gets `~`, unless it is Main RA
 ### 9.1 — The cases
 
 - `tests/cases/pattern-back.case`: `passes: 3`, `fault: press_at(T)` for T = 2.0, 6.0, 7.0, 8.0, 9.0; the screen of `passes-3.case`.
-- `tests/cases/pattern-4.case`: `passes: 2`, `fault: press_at(T)` for T = 2.0, 6.0, 7.0, 8.0; 34 rows of 64 spaces but rows 16 and 17: `Pattern 4 of 4: white, for brightness` and `Press the interrupt button to go back to the tests`, each centred (screen column (64 − length) / 2).
+- `tests/cases/pattern-4.case`: `passes: 2`, `fault: press_at(T)` for T = 2.0, 6.0, 7.0, 8.0; 34 rows of 64 spaces but rows 14 and 15: `Pattern 4 of 4: white, for brightness` and `Press the interrupt button to go back to the tests`, each centred (screen column (64 − length) / 2).
 
 ### 9.2 — The ROM
 

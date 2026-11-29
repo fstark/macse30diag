@@ -58,6 +58,7 @@ void report_end(void);              /* rows from the next one to ROW_LAST blanke
 void title_pass(uint32_t n);        /* "PASS n" at the end of the title row */
 void zone_frame(void);              /* the RAM zone's divider */
 void zone_text(const char *left, const char *right);   /* the zone's row, whole */
+void zone_again(void);              /* the zone's last text again (M7) */
 void summary(int faults);
 
 /* keep.c: what the screen shows of a test, kept as the text its report
@@ -262,7 +263,15 @@ void *memcpy(void *d, const void *s, unsigned long n);
 
 /* main.c: the passes. pass_limit is the bench's stop: 0 on the board. */
 extern volatile uint32_t pass_number, pass_limit;
-void c_main(int rom_fault) __attribute__((noreturn));
+void c_main(int rom_fault, uint32_t crc_read) __attribute__((noreturn));
+
+/* crt.S, patterns.c: the interrupt button's patterns (M7: docs/m7-real/
+   REAL_DESIGN.md 4, 5.8, 5.9). */
+#define CRC_STORED_AT 0x4003FFFC    /* hw.inc CRC_STORED: the image's last long */
+void screen_frame(void);            /* page 2 cleared, the frame, the title */
+extern volatile uint32_t presses;   /* counted by nmi */
+int  patterns_poll(void);           /* a press waiting? the patterns; 1 if shown */
+void patterns_redraw(void (*redraw)(void));     /* what brings the report back */
 
 
 #endif

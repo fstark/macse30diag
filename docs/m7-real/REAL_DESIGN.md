@@ -194,7 +194,7 @@ patterns_poll():
 
 The wait for a press is the user's: rule 2 (never hangs) is about the hardware, and power off ends it as a press does. Patterns write page 2 only, a line at a time: each line is built in a 64-byte buffer, then copied: drawing never reads video RAM (STYLE.md).
 
-| k | Pattern | Caption, rows 16 and 17, centred |
+| k | Pattern | Caption, rows 14 and 15 (lines 141-160, between two grid lines), centred |
 |---|---|---|
 | 1 | white; the border (x 0 and 511, y 0 and 341) and a grid centred on the screen: x 32, 64 … 480; y 10, 42 … 330; the centre lines (x 256, y 170) two pixels wide | `Pattern 1 of 4: grid, for size and centring` / `Press the interrupt button for the next pattern` |
 | 2 | white; rings of radius 160 and 80 at the centre (256, 171), radius 40 at (48, 48), (463, 48), (48, 293), (463, 293); a cross at the centre | `Pattern 2 of 4: circles, for shape` / same |
@@ -277,7 +277,7 @@ Gone: `memory, interrupt, sample rate 22.3 kHz`, `plays no sample: check its clo
 
 ### 6.3 The patterns' captions
 
-As 5.8: each at most 50 columns, centred on rows 16 and 17.
+As 5.8: each at most 50 columns, centred on rows 14 and 15.
 
 ## 7. Proved Before Used
 
@@ -329,7 +329,7 @@ The rows below a removed line move up one. `rtc-battery`'s date line by hand.
 
 **`pattern-back`**: `passes: 3`, five `press_at`: 2.0, 6.0, 7.0, 8.0, 9.0 s. The first is served at a poll point (up to a pass of chip tests later, about 2 s, then 300 ms of debounce), so the second comes 4 s after it; the others come while a pattern waits, served at once. `press_at(t)`: at emulated time t, the bench stacks a format-0 frame (SR, PC, `$007C`) below SP, sets SR to supervisor with mask 7 and PC to the long at VBR + `$7C`: the ROM's `nmi`. Expected: `passes-3`'s screen, as converted: no fault, the report as with no press.
 
-**`pattern-4`**: `passes: 2`, four `press_at`: 2.0, 6.0, 7.0, 8.0 s. Pass 2 never ends: the bench takes the picture at its limit, 66 s, on pattern 4. Expected: 34 rows of spaces but rows 16 and 17, pattern 4's two captions centred (`screen.py` reads them on the white screen; every other cell is blank, the space glyph). It fails if `press_at` does nothing, which `pattern-back` cannot show.
+**`pattern-4`**: `passes: 2`, four `press_at`: 2.0, 6.0, 7.0, 8.0 s. Pass 2 never ends: the bench takes the picture at its limit, 66 s, on pattern 4. Expected: 34 rows of spaces but rows 14 and 15, pattern 4's two captions centred (`screen.py` reads them on the white screen; every other cell is blank, the space glyph). It fails if `press_at` does nothing, which `pattern-back` cannot show.
 
 ### 9.4 Pictures
 

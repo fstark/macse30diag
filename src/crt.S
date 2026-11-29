@@ -11,7 +11,8 @@
 
 | c_entry: video RAM passed (report.S). CRC_READ (%d7) is still the CRC read.
 | The stack goes in page 1, the vectors stay the image's once the overlay is
-| off (VBR), .bss is cleared, and main gets whether the ROM checksum failed.
+| off (VBR), .bss is cleared, and main gets whether the ROM checksum failed
+| and, from M7, the CRC read (to redraw row 4 after the patterns).
         .globl  c_entry
 c_entry:
         lea     STACK_TOP,%sp
@@ -24,11 +25,12 @@ c_entry:
         bhs     2f
         move.l  %d0,(%a0)+
         bra     1b
-2:      moveq   #0,%d0
+2:      move.l  CRC_READ,-(%sp)         | c_main(rom_fault, crc_read)
+        moveq   #0,%d0
         cmp.l   CRC_STORED,CRC_READ
         beq     3f
         moveq   #1,%d0
-3:      move.l  %d0,-(%sp)              | c_main(rom_fault)
+3:      move.l  %d0,-(%sp)
         jsr     c_main
         bra     halt
 
@@ -46,6 +48,36 @@ text_at:
         CALL1   draw_text
         movem.l (%sp)+,%d2/%a2/%a5/%a6
         rts
+
+| void screen_frame(void): page 2 cleared, the frame, the title and the
+| interrupt button's hint, as report.S draws them (M7: the report back after
+| the patterns, docs/m7-real/REAL_DESIGN.md 5.9).
+        .globl  screen_frame
+screen_frame:
+        movem.l %d2/%a2/%a5/%a6,-(%sp)
+        CALL1   clear
+        CALL1   frame
+        lea     s_title,%a0
+        CALL1   draw_text
+        lea     TEXT0+ROWSTRIDE+2+16,CUR
+        lea     s_hint,%a0
+        CALL1   draw_text
+        movem.l (%sp)+,%d2/%a2/%a5/%a6
+        rts
+
+| nmi: the interrupt switch, level 7, autovector 31 (M7, design 4). With SP
+| in the workspace's stack: one more press, nothing else changed; main.c
+| and cells.c serve it between two tests (patterns.c). With no stack (steps
+| 1 to 3, or the report stopped after a video RAM fault): halt, the screen
+| as it is.
+        .globl  nmi
+nmi:    cmpa.l  #STACK_LOW,%sp
+        blo     1f
+        cmpa.l  #STACK_TOP,%sp
+        bhi     1f
+        addq.l  #1,presses
+        rte
+1:      bra     halt
 
 | void set_ipl(int level): SR = supervisor, interrupt mask level.
         .globl  set_ipl
@@ -176,8 +208,9 @@ probe_fault:
 | The handlers' variables, in the workspace (cleared by c_entry).
         .bss
         .balign 4
-        .globl  probe_sp, irq_count, probe_active, irq_levels
+        .globl  probe_sp, irq_count, probe_active, irq_levels, presses
 probe_sp:       .space  4
 irq_count:      .space  4
+presses:        .space  4
 probe_active:   .space  1
 irq_levels:     .space  1

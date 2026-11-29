@@ -135,6 +135,8 @@ void sweep(const struct part *t, int up, int check, uint32_t e, int write, uint3
     }
     sweeps++;
     zone(who[t->bank]);
+    if (patterns_poll())                /* the interrupt button (M7) */
+        icache(1);                      /* busy_loop left it off */
 }
 
 /* March C- on the backgrounds 0 and alternating bits (design 5.5). */
