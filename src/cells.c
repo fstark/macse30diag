@@ -19,7 +19,8 @@ static const char *const sockets[2][4] = {
 };
 static const char *const bank_name[2] = { "SIMM3+4", "SIMM1+2" };
 
-static uint32_t wrong[2][32];           /* wrong reads, per bank and CPU data bit */
+static uint32_t wrong[2][4];            /* wrong reads, per bank and SIMM (M7) */
+static uint32_t bad[2];                 /* the CPU data bits seen wrong, per bank */
 static uint8_t  no_answer[2];           /* a bus error in a part of that bank */
 static uint32_t ram_pass;               /* the RAM pass; 0 before the first */
 static uint32_t mb[2];                  /* this RAM pass's banks, in MB: the parts' order */
@@ -40,10 +41,11 @@ static uint32_t total(void)
 }
 
 /* A bank's MB when this pass's Main RAM can be cell-tested there, else 0:
-   present, its address lines passed, some data bit good. */
+   present, its address lines passed. Every data bit is tested, also those
+   the quick test found bad (M7: docs/m7-real/REAL_DESIGN.md 5.7). */
 static uint32_t bank_mb(const struct ram_result *r, const struct bank *b)
 {
-    if (r->needs || !b->present || b->lines_bad || !~(b->zero | b->one))
+    if (r->needs || !b->present || b->lines_bad)
         return 0;
     return b->size / MB;
 }
@@ -97,15 +99,18 @@ static void zone(const char *what)
     zone_text(left, right);
 }
 
-/* A wrong read: each wrong bit counted, saturating. Out of line, so that the
-   sweeps' loops keep their values in registers. */
-static void __attribute__((noinline)) note(uint32_t *count, uint32_t d)
+/* A wrong read: its bits noted, and one more wrong read for each SIMM (a
+   byte of d) it touched, saturating. About 30 instructions: a bad bit costs
+   the march little (M7, design 5.7). Out of line, so that the sweeps' loops
+   keep their values in registers. */
+static void __attribute__((noinline)) note(unsigned bank, uint32_t d)
 {
-    unsigned bit;
+    unsigned lane;
 
-    for (bit = 0; bit < 32; bit++)
-        if ((d >> bit & 1) && count[bit] != 0xFFFFFFFFu)
-            count[bit]++;
+    bad[bank] |= d;
+    for (lane = 0; lane < 4; lane++)
+        if ((d >> (8 * lane) & 0xFF) && wrong[bank][lane] != 0xFFFFFFFFu)
+            wrong[bank][lane]++;
 }
 
 /* One sweep: read and compare with e (check), then write w (write), up or
@@ -116,13 +121,14 @@ void sweep(const struct part *t, int up, int check, uint32_t e, int write, uint3
     volatile uint32_t *a = up ? t->lo : t->lo + LONGS - 1;
     volatile uint32_t *const end = up ? t->lo + LONGS : t->lo - 1;
     const uint32_t good = t->good;      /* in registers: the RAM writes cannot change them */
-    uint32_t d, *count = wrong[t->bank];
+    const unsigned bank = t->bank;
+    uint32_t d;
 
     for (; a != end; up ? a++ : a--) {
         if (check) {
             d = (*a ^ e) & good;
             if (d)
-                note(count, d);
+                note(bank, d);
         }
         if (write)
             *a = w;
@@ -157,7 +163,7 @@ static uint32_t found(void)
     unsigned b, n;
 
     for (b = 0; b < 2; b++)
-        for (n = 0; n < 32; n++)
+        for (n = 0; n < 4; n++)
             s += wrong[b][n];
     return s;
 }
@@ -199,7 +205,7 @@ void cells_slice(const struct ram_result *now, void (*redraw)(void))
         if (n >= bank_mb(now, banks[bank]))
             break;
         t.lo = (volatile uint32_t *)(banks[bank]->base + n * MB);
-        t.good = ~(banks[bank]->zero | banks[bank]->one);
+        t.good = 0xFFFFFFFFu;
         t.bank = bank;
         zone(who[bank]);
         before = found();
@@ -241,22 +247,17 @@ void cells_report(void)
             evidence(line);
         }
         for (lane = 0; lane < 4; lane++) {
-            uint32_t sum = 0, s;
+            uint32_t sum = wrong[b][lane];
             unsigned bits = 0;
 
-            for (n = 0; n < 8; n++) {
-                s = wrong[b][8 * lane + n];
-                if (!s)
-                    continue;
-                bits++;
-                sum = sum + s < sum ? 0xFFFFFFFFu : sum + s;
-            }
-            if (!bits)
+            if (!sum)
                 continue;
+            for (n = 0; n < 8; n++)
+                bits += bad[b] >> (8 * lane + n) & 1;
             p = put_str(line, sockets[b][lane]);
             p = put_str(p, bits == 1 ? ": data bit " : ": data bits ");
             for (n = 0, first = 1; n < 8; n++) {
-                if (!wrong[b][8 * lane + n])
+                if (!(bad[b] >> (8 * lane + n) & 1))
                     continue;
                 if (!first)
                     p = put_str(p, ", ");

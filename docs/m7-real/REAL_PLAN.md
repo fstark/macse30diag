@@ -11,7 +11,7 @@ Spec: [REAL.md](REAL.md)
 | 4 | The verdict first | **Done** |
 | 5 | `~` for a test that came and went | **Done** |
 | 6 | ADB: the held reply collected | **Done** |
-| 7 | The cell test on every bit | |
+| 7 | The cell test on every bit | **Done** |
 | 8 | The clock chip's line, the title 0.7 and its hint | |
 | 9 | The interrupt button's patterns | |
 | 10 | For the real SE/30, and the picture | |
