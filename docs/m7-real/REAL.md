@@ -11,7 +11,7 @@ Already done before this round: `make simm` (the four chip files) and the SWIM f
 - **Text**: rows of 10 pixel lines, 34 rows on the screen in place of 42. The font becomes 8×10: a letter has a blank line above and below it, and the frame's and the bar's characters are drawn on all 10 lines, so the frame has no gap.
 - **The verdict comes first**, at the left of the line, next to the test's name.
 - **A fault that came and went** gets `~` in place of `×`, with its line saying how often it failed.
-- **The interrupt button** (the programmer's switch on the left side): each press shows the next monitor test pattern: a grid with the border (size, centring), circles (shape), fine dots (focus), all white (brightness); then (Fred, 2026-11-29, after the run) a staircase for the video shift register, the 74LS166: one step per input pin, black on white above for a pin stuck white, white on black below for a pin stuck black, the labels bold; the sixth press goes back to the tests, which carry on where they were.
+- **The interrupt button** (the programmer's switch on the left side): each press shows the next monitor test pattern: a grid with the border (size, centring), circles (shape), fine dots (focus), all white (brightness); then (Fred, 2026-11-29, after the run) a staircase for the video shift register, the 74LS166: one step per input pin, black on white above for a pin stuck white, white on black below for a pin stuck black, each label placed so that a stuck pin falls between its letters; the sixth press goes back to the tests, which carry on where they were.
 - **The long RAM test covers all of the RAM**, also the data bits the quick test found bad.
 - **Process**: as AGENTS.md, docs and an independent review before the code.
 

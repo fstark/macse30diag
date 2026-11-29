@@ -112,7 +112,11 @@ static void ring_line(unsigned y, uint8_t *buf)
    pins[k]. A staircase of 8 steps of 19 lines, 1-pixel lines 8 pixels
    apart, the step k on pixel k: black on white above (a pin stuck white
    empties its step), white on black below (a pin stuck black fills it).
-   The captions between the halves; labels and captions bold. */
+   The captions between the halves.
+   A stuck pin also cuts every letter on the screen at its pixel: the label
+   of step k is placed so that pixel k falls on the glyphs' blank column
+   (column 7 of every character of the labels, tools/font.py), so the label
+   naming a stuck pin is always whole (Fred, 2026-11-29). */
 #define STEP        19
 #define HALF        (8 * STEP)          /* lines 0-151: the top half */
 #define BOTTOM      (LINES - HALF)      /* lines 190-341: the bottom half */
@@ -142,23 +146,23 @@ static unsigned len(const char *s)
     return n;
 }
 
-/* Line r of the glyphs of s, bold, at byte col of a line buffer, inverted
-   when inv is $FF. Bold: a pixel also lights its right neighbour, but never
-   one that closes a one-pixel gap, so m and w stay letters. */
-static void bold_text(uint8_t *buf, unsigned col, unsigned r, const char *s, uint8_t inv)
+/* ORs line r of the glyphs of s into a line buffer, from pixel x. */
+static void text_line(uint8_t *buf, unsigned x, unsigned r, const char *s)
 {
     unsigned i;
 
-    for (i = 0; s[i]; i++) {
+    for (i = 0; s[i]; i++, x += 8) {
         unsigned b = font[10 * (uint8_t)s[i] + r];
 
-        buf[col + i] = (uint8_t)((b | ((b >> 1) & ~(b << 1))) ^ inv);
+        buf[x >> 3] |= (uint8_t)(b >> (x & 7));
+        if (x & 7)
+            buf[(x >> 3) + 1] |= (uint8_t)(b << (8 - (x & 7)));
     }
 }
 
-static void bold_centred(uint8_t *buf, unsigned r, const char *s)
+static void centred_line(uint8_t *buf, unsigned r, const char *s)
 {
-    bold_text(buf, (64 - len(s)) / 2, r, s, 0);
+    text_line(buf, 8 * ((64 - len(s)) / 2), r, s);
 }
 
 static void shift_line(unsigned y, uint8_t *buf)
@@ -169,20 +173,22 @@ static void shift_line(unsigned y, uint8_t *buf)
     if (y >= HALF && y < BOTTOM) {      /* the captions, on white */
         r = y - HALF;
         if (r >= 7 && r < 17)
-            bold_centred(buf, r - 7, caption[4]);
+            centred_line(buf, r - 7, caption[4]);
         if (r >= 21 && r < 31)
-            bold_centred(buf, r - 21, back_s);
+            centred_line(buf, r - 21, back_s);
         return;
     }
     inv = y >= BOTTOM ? 0xFF : 0;
     r = y - (inv ? BOTTOM : 0);
     k = r / STEP;
-    memset(buf, inv, LINE_BYTES);
     for (i = MARGIN; i < LINE_BYTES; i++)
-        buf[i] = (uint8_t)((0x80 >> k) ^ inv);
+        buf[i] = (uint8_t)(0x80 >> k);
     r = r % STEP;
-    if (r >= 5 && r < 15)
-        bold_text(buf, 1, r - 5, pins[k], inv);
+    if (r >= 5 && r < 15)               /* column 7 of each glyph on pixel k */
+        text_line(buf, 8 + ((k + 1) & 7), r - 5, pins[k]);
+    if (inv)
+        for (i = 0; i < LINE_BYTES; i++)
+            buf[i] = (uint8_t)~buf[i];
 }
 
 /* A caption centred on the screen's 64 columns; text_at's column 0 is the
