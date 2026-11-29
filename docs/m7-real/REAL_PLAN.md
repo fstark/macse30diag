@@ -5,7 +5,7 @@ Spec: [REAL.md](REAL.md)
 
 | Phase | Description | Status |
 |-------|-------------|--------|
-| 1 | The build on Linux, the bench's new functions, scc-clock, make probe retired | |
+| 1 | The build on Linux, the bench's new functions, scc-clock, make probe retired | **Done** |
 | 2 | The tone timed by the ROM | |
 | 3 | The 8×10 font and 34 rows | |
 | 4 | The verdict first | |

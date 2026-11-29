@@ -27,6 +27,7 @@ import difflib
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import zlib
@@ -49,7 +50,7 @@ DEFAULT_RAM = "8M"      # MAME's -ramsize when a case has no ram: line
 DEFAULT_RTC = "20261121140500"  # the clock chip's time when a case has no rtc: line
 IMAGE = os.path.join(ROOT, "build", "macse30diag.rom")
 ELF = os.path.join(ROOT, "build", "macse30diag.elf")
-NM = os.environ.get("NM", "m68k-elf-nm")
+NM = os.environ.get("NM") or shutil.which("m68k-elf-nm") or "m68k-linux-gnu-nm"
 ROMPATH = os.path.join(ROOT, "build", "roms")
 REAL_ROMPATH = os.path.join(ROOT, "build", "roms-real")
 REAL_VROM = os.path.join(ROOT, "apple", "se30vrom.uk6")

@@ -8,6 +8,8 @@ It is not the diagnostic ROM: values for us to read, no verdicts. Nothing reache
 make probe          # on Fred's Linux machine: make CROSS=m68k-linux-gnu- probe
 ```
 
+**Retired in M7** (2026-11-29): `make probe` and `src/probe.c` are gone; probe 2's code is in commit `d9364ef`; probe 1's was replaced by probe 2 before any commit.
+
 The four chip files are `build/probe-simm/uc1.bin` to `uc4.bin`, laid out as the known-good set (`uc4` holds D24-D31).
 
 ## Round 1, 2026-11-29: what it showed

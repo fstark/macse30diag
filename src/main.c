@@ -146,9 +146,6 @@ static int one_pass(void)
 
 void c_main(int fault)
 {
-#ifdef PROBE
-    probe_main();                          /* the investigation ROM: make probe */
-#endif
     rom_fault = fault;
     kvc.ran = 1;                           /* video RAM's power-on test passed */
     zone_frame();

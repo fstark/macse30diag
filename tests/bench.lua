@@ -254,6 +254,44 @@ function via_force(v, reg, bit, x)
     end)
 end
 
+-- One bit of register reg forced to x on its first n reads only, those the
+-- window lets through (M7: an ADB reply held at the start of the test).
+function via_force_first(v, reg, bit, x, n)
+    local m, left = 1 << bit, n
+    via_change(v, function(a, b)
+        if via_reg(a) ~= reg or left <= 0 then return b end
+        left = left - 1
+        if x ~= 0 then return b | m else return b & ~m end
+    end)
+end
+
+-- A press of the interrupt switch at emulated time t (M7, docs/m7-real/
+-- REAL_DESIGN.md 9.3): MAME's SE/30 has no such switch, so the bench takes
+-- the level-7 autovector itself. A format-0 frame (SR, PC, vector offset
+-- $7C) goes below SP, SR becomes supervisor with mask 7, PC the vector's
+-- long (VBR is the image's: crt.S c_entry). The registers' entries are
+-- writeable (m68kcpu.cpp:1212-1223, luaengine.cpp:2093-2104).
+function press_at(t)
+    local fired = false
+    keep(emu.add_machine_frame_notifier(function()
+        if fired or manager.machine.time:as_double() < t then
+            return
+        end
+        fired = true
+        local cpu = manager.machine.devices[":maincpu"]
+        local sp = cpu.state["SP"].value
+        local sr = cpu.state["SR"].value
+        local pc = cpu.state["PC"].value
+        local s = space()
+        s:write_u16(sp - 8, sr)
+        s:write_u32(sp - 6, pc)
+        s:write_u16(sp - 2, 0x007C)
+        cpu.state["SP"].value = sp - 8
+        cpu.state["SR"].value = (sr & ~0xC000) | 0x2700
+        cpu.state["PC"].value = s:read_u32(ROM + 0x7C)
+    end))
+end
+
 -- Register reg reads xor x.
 function via_xor(v, reg, x)
     via_change(v, function(a, b)
