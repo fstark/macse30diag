@@ -4,8 +4,6 @@
 
 A diagnostic ROM for the **Macintosh SE/30**. It goes on a programmable ROM SIMM in place of the Apple ROM. It tests the logic board, then writes what is wrong on the Mac's own screen, naming chips by the positions printed on the board, down to the data bit or address line. You need no second computer, no serial cable and no keyboard.
 
-It is meant for boards damaged by leaking capacitors, where "no boot" or "stripes on the screen" says little about which trace is broken.
-
 ![The report on a healthy SE/30, in MAME](docs/m7-real/clean.png)
 
 ## Download
@@ -70,7 +68,7 @@ A chip's position is the one printed on the board: letters A to L along the edge
 
 ### What it tests
 
-In this order. Each test uses only what an earlier one has shown to work.
+In this order.
 
 1. **CPU and ROM**: the code runs at all. If nothing shows on the screen, the problem is here, or in video RAM: CPU, clock, reset, ROM socket.
 2. **ROM checksum**: the whole ROM reads back correctly.
@@ -100,7 +98,7 @@ Press the **interrupt button** of the programmer's switch to show test patterns.
 
 - It does not boot the Mac. It is a tool for the repair, not a ROM to keep in the machine.
 - It contains no Apple code.
-- It names chips and signals, not traces. Turning "data bit 7 of the SCSI chip" into a trace on the board is still your meter's job.
+- It names chips and signals, not traces.
 - If the CPU cannot run code from the ROM, or cannot write to video RAM at all, the screen stays blank and the ROM cannot say more.
 
 ## Building from source
@@ -118,15 +116,6 @@ Then:
 `make test` runs every case of `tests/cases/` in MAME, headless, and compares the screen with the expected report. It needs:
 - MAME 0.289 (`local.mk` can name it: `MAME = /path/to/mame`);
 - the ADB controller's firmware, `342s0440-b.bin`, in `apple/`. It is Apple's, so it is not in this repository.
-
-## How it was made
-
-The project was built in milestones. Each started with a spec, a design and a plan, then an independent review by a fresh AI agent, then the code, tested in MAME before it went near the real Mac. Every hardware fact (an address, a register, a chip's pin) is cited: a datasheet page, a schematic, a line of MAME's source, or a dated reading on the real SE/30.
-
-- [docs/SPEC.md](docs/SPEC.md): what the ROM does and why, the hardware facts with their sources, the open points, and what is still to check on a real board.
-- [docs/](docs/): one folder per milestone, with its design and plan.
-- [GLOSSARY.md](GLOSSARY.md): the words used on the screen and in the code.
-- [AGENTS.md](AGENTS.md): the instructions the AI works under.
 
 ## Licence
 
