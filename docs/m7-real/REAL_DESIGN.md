@@ -194,9 +194,9 @@ patterns_poll():
 
 The wait for a press is the user's: rule 2 (never hangs) is about the hardware, and power off ends it as a press does. Patterns write page 2 only, a line at a time: each line is built in a 64-byte buffer, then copied: drawing never reads video RAM (STYLE.md).
 
-| k | Pattern | Caption, rows 14 and 15 (lines 141-160, between two grid lines), centred |
+| k | Pattern | Caption, rows 14 and 15 (lines 141-160; on pattern 1 it cuts the grid line at y 141 under the text), centred |
 |---|---|---|
-| 1 | white; the border (x 0 and 511, y 0 and 341) and a grid centred on the screen: x 32, 64 … 480; y 10, 42 … 330; the centre lines (x 256, y 170) two pixels wide | `Pattern 1 of 4: grid, for size and centring` / `Press the interrupt button for the next pattern` |
+| 1 | white; the edge pixels white, a frame one pixel in (x 1 and 510, y 1 and 340), squares of 28 pixels from the frame, mirrored about the centre lines (x 255-256, y 170-171, two pixels wide): x 29 … 225 and 286 … 482, y 29 … 141 and 200 … 312; the squares on the centre lines 30 by 29 (Fred, 2026-11-29: half the screen, 254 by 169, has no common square) | `Pattern 1 of 4: grid, for size and centring` / `Press the interrupt button for the next pattern` |
 | 2 | white; rings of radius 160 and 80 at the centre (256, 171), radius 40 at (48, 48), (463, 48), (48, 293), (463, 293); a cross at the centre | `Pattern 2 of 4: circles, for shape` / same |
 | 3 | dots: lines alternate `$AA` and `$55` | `Pattern 3 of 4: fine dots, for focus` / same |
 | 4 | white: every byte 0 | `Pattern 4 of 4: white, for brightness` / `Press the interrupt button to go back to the tests` |
@@ -342,7 +342,7 @@ Rows added to SPEC.md:
 | What | Look at | What each outcome means |
 |---|---|---|
 | The interrupt switch | Which of the programmer's switch's two buttons is it? Press it once (the first pattern comes within about 2 s), then again, four times, then a fifth. | Patterns 1 to 4, then the report back, the passes going on: as designed. Two patterns for one press: the switch bounces past 300 ms; lengthen it. Nothing: the switch is not level 7 on this board. The tests start again from the checksum: that was the reset button. |
-| The grid | Pattern 1. | The border at the edges of the glass, the squares square: the monitor is set. Else: height, width, centring. |
+| The grid | Pattern 1. | A thin white line outside the black frame on all four sides, close to the edges of the glass, the squares square: the monitor is set. A side with no white line: the picture is cut there (width, height or centring). Squares taller than wide, or the reverse: height or width. |
 | The tone | Listen once, at the first pass. | A beep of about a third of a second: as designed. A click only: the chip does not play at the ROM's pace; `TODO.md` item 4. |
 | ADB | The ADB line over 10 passes, keyboard and mouse plugged in. | ✓ every pass: as designed. `~`: a held reply the ROM did not collect; its line says how often. `×` with `interrupt to VIA1 PB3 stays on` every pass: three collections are not enough on the real controller; `TODO.md`. |
 | The 8×10 text | Read the screen at arm's length. | Readable, the frame unbroken: as designed. |
