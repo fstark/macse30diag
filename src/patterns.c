@@ -104,8 +104,8 @@ static void ring_line(unsigned y, uint8_t *buf)
         dot(buf, 256);
 }
 
-/* Pattern 5 (Fred, 2026-11-29): the video shift register, the 74LS166, one
-   on the board, which shifts each byte of video RAM out as 8 pixels. Its
+/* Pattern 5 (Fred, 2026-11-29): the video shift register, the 74LS166 at UE8
+   (Fred's photo, 2026-11-29), one on the board, which shifts each byte of video RAM out as 8 pixels. Its
    input H goes out first, at the load, then G ... A (TI SN74LS166A
    datasheet, rev. March 1988, p. 2-529: A to H toward QH, pin 13; DIP pins
    A 2, B 3, C 4, D 5, E 10, F 11, G 12, H 14): pixel x mod 8 = k is pin
@@ -132,7 +132,7 @@ static const char *const caption[5] = {
     "Pattern 2 of 5: circles, for shape",
     "Pattern 3 of 5: fine dots, for focus",
     "Pattern 4 of 5: white, for brightness",
-    "Pattern 5 of 5: 74LS166, a missing step = that pin stuck",
+    "Pattern 5 of 5: UE8 (LS166), a missing step = that pin stuck",
 };
 static const char next_s[] = "Press the interrupt button for the next pattern";
 static const char back_s[] = "Press the interrupt button to go back to the tests";
