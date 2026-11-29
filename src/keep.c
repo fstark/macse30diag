@@ -119,7 +119,14 @@ int draw_kept(const struct kept *k, int force_fail)
 
     if (!k->c.verdict)
         return 0;
-    verdict[0] = force_fail ? V_FAIL[0] : k->c.verdict;
+    /* x when forced (the cell test's fault), ~ when the test also passed in
+       some pass (M7: docs/m7-real/REAL_DESIGN.md 5.4), else as kept. */
+    if (force_fail)
+        verdict[0] = V_FAIL[0];
+    else if (k->failed && k->failed < k->ran)
+        verdict[0] = V_CAME[0];
+    else
+        verdict[0] = k->c.verdict;
     verdict[1] = 0;
     if (k->c.row >= 0)
         report_row(k->c.row, k->c.name, k->c.found, verdict);
@@ -131,5 +138,5 @@ int draw_kept(const struct kept *k, int force_fail)
         evidence("no answer in some passes");
     if (k->failed && k->failed < k->ran)
         came_and_went(k);
-    return verdict[0] == V_FAIL[0];
+    return verdict[0] == V_FAIL[0] || verdict[0] == V_CAME[0];
 }

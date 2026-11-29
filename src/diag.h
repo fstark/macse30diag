@@ -28,6 +28,7 @@
 #define V_OK        "\x0e"
 #define V_FAIL      "\x0f"
 #define V_SKIP      "\x10"
+#define V_CAME      "~"     /* failed in some passes, passed in others (M7) */
 #define V_FULL      "\x11"  /* the RAM zone's bar: done, to do */
 #define V_EMPTY     "\x12"
 

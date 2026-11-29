@@ -9,7 +9,7 @@ Spec: [REAL.md](REAL.md)
 | 2 | The tone timed by the ROM | **Done** |
 | 3 | The 8×10 font and 34 rows | **Done** |
 | 4 | The verdict first | **Done** |
-| 5 | `~` for a test that came and went | |
+| 5 | `~` for a test that came and went | **Done** |
 | 6 | ADB: the held reply collected | |
 | 7 | The cell test on every bit | |
 | 8 | The clock chip's line, the title 0.7 and its hint | |
