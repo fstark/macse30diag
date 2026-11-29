@@ -37,19 +37,19 @@ static void dot(uint8_t *buf, int x)
 
 /* Pattern 1 (Fred, 2026-11-29): the screen's edge pixels white, a black
    frame one pixel in (x 1 and 510, y 1 and 340), and squares of GRID pixels
-   from the frame, mirrored about the centre lines, which are two pixels wide
-   (x 255-256, y 170-171). Half the screen is 254 by 169 pixels, which no
-   square divides: the squares on the centre lines are 30 by 29. */
+   from the frame, mirrored about the centre. Every square is 28 by 28: the
+   pixels left in the middle make the centre bars, x 253-258 (6 pixels) and
+   y 169-172 (4 pixels). */
 #define GRID        28
 
-/* p a grid line of a side of n pixels whose centre lines are c and c + 1. */
-static int on_grid(int p, int n, int c)
+/* p on a grid line of a side of n pixels whose centre bar is lo..hi. */
+static int on_grid(int p, int n, int lo, int hi)
 {
-    int q = p <= c ? p - 1 : n - 2 - p;  /* from the near frame line */
+    int q = p < lo ? p - 1 : n - 2 - p;  /* from the near frame line */
 
-    if (p == c || p == c + 1)
+    if (p >= lo && p <= hi)
         return 1;
-    return q >= 0 && q % GRID == 0 && q < c - GRID / 2;
+    return q >= 0 && q % GRID == 0;
 }
 
 static void grid_line(unsigned y, uint8_t *buf)
@@ -58,14 +58,14 @@ static void grid_line(unsigned y, uint8_t *buf)
 
     if (y == 0 || y == LINES - 1)
         return;
-    if (on_grid((int)y, LINES, 170)) {
+    if (on_grid((int)y, LINES, 169, 172)) {
         memset(buf, 0xFF, LINE_BYTES);
         buf[0] = 0x7F;
         buf[LINE_BYTES - 1] = 0xFE;
         return;
     }
     for (x = 1; x < WIDTH - 1; x++)
-        if (on_grid(x, WIDTH, 255))
+        if (on_grid(x, WIDTH, 253, 258))
             dot(buf, x);
 }
 

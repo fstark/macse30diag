@@ -196,7 +196,7 @@ The wait for a press is the user's: rule 2 (never hangs) is about the hardware, 
 
 | k | Pattern | Caption, rows 14 and 15 (lines 141-160; on pattern 1 it cuts the grid line at y 141 under the text), centred |
 |---|---|---|
-| 1 | white; the edge pixels white, a frame one pixel in (x 1 and 510, y 1 and 340), squares of 28 pixels from the frame, mirrored about the centre lines (x 255-256, y 170-171, two pixels wide): x 29 … 225 and 286 … 482, y 29 … 141 and 200 … 312; the squares on the centre lines 30 by 29 (Fred, 2026-11-29: half the screen, 254 by 169, has no common square) | `Pattern 1 of 4: grid, for size and centring` / `Press the interrupt button for the next pattern` |
+| 1 | white; the edge pixels white, a frame one pixel in (x 1 and 510, y 1 and 340), squares of 28 by 28 pixels from the frame, mirrored about the centre: x 29 … 225 and 286 … 482, y 29 … 141 and 200 … 312; the pixels left in the middle make black centre bars, x 253-258 (6 pixels) and y 169-172 (4 pixels) (Fred, 2026-11-29) | `Pattern 1 of 4: grid, for size and centring` / `Press the interrupt button for the next pattern` |
 | 2 | white; rings of radius 160 and 80 at the centre (256, 171), radius 40 at (48, 48), (463, 48), (48, 293), (463, 293); a cross at the centre | `Pattern 2 of 4: circles, for shape` / same |
 | 3 | dots: lines alternate `$AA` and `$55` | `Pattern 3 of 4: fine dots, for focus` / same |
 | 4 | white: every byte 0 | `Pattern 4 of 4: white, for brightness` / `Press the interrupt button to go back to the tests` |
