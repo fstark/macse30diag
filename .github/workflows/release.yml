@@ -1,0 +1,56 @@
+# The release zip: built from the tag, attached to a GitHub release.
+# Push a tag vX.Y matching the title in src/report.S ("SE/30 DIAG X.Y"):
+#   git tag v0.7 && git push origin v0.7
+# The README links to releases/latest/download/macse30diag-simm.zip.
+# Run by hand (Actions tab, "Run workflow"), it only builds the zip and keeps
+# it as the run's artifact, to check before tagging.
+# The MAME tests do not run here: they need Apple's ADB firmware.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0              # git describe needs the tags
+
+      - name: Cross compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc-m68k-linux-gnu binutils-m68k-linux-gnu
+
+      - name: Build the zip
+        run: make release
+
+      - name: The tag matches the version on the screen
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          version=$(sed -n 's/^s_title:.*"SE\/30 DIAG \(.*\)".*/\1/p' src/report.S)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "tag $GITHUB_REF_NAME, but the ROM's title says $version"
+            exit 1
+          fi
+
+      - name: Keep the zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: macse30diag-simm
+          path: build/macse30diag-simm.zip
+
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          unzip -p build/macse30diag-simm.zip '*/README.txt' > notes.txt
+          gh release create "$GITHUB_REF_NAME" build/macse30diag-simm.zip \
+            --title "macse30diag ${GITHUB_REF_NAME#v}" --notes-file notes.txt

@@ -40,7 +40,7 @@ CFLAGS  := -m68030 -Os -std=c11 -ffreestanding -fno-builtin -fno-common \
            -Wall -Wextra -Werror -Isrc -c
 LIBGCC  := $(shell $(CC) -m68030 -print-libgcc-file-name)
 
-.PHONY: all roms roms-real simm test run clean
+.PHONY: all roms roms-real simm release test run clean
 
 all: $(IMAGE)
 
@@ -104,6 +104,10 @@ endif
 # The ROM SIMM's four chip files, uc1.bin to uc4.bin, for the flash.
 simm: $(IMAGE) tools/simm.py
 	$(PYTHON) tools/simm.py split $(IMAGE) $(B)/simm
+
+# The zip of a GitHub release (.github/workflows/release.yml).
+release: simm tools/release.py
+	$(PYTHON) tools/release.py $(IMAGE) $(B)/simm $(B)/macse30diag-simm.zip
 
 test: all roms roms-real
 ifeq ($(ADBROM),)
