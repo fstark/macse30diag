@@ -12,7 +12,7 @@ Spec: [REAL.md](REAL.md)
 | 5 | `~` for a test that came and went | **Done** |
 | 6 | ADB: the held reply collected | **Done** |
 | 7 | The cell test on every bit | **Done** |
-| 8 | The clock chip's line, the title 0.7 and its hint | |
+| 8 | The clock chip's line, the title 0.7 and its hint | **Done** |
 | 9 | The interrupt button's patterns | |
 | 10 | For the real SE/30, and the picture | |
 | 11 | Runs on the real SE/30 | `Fred` |

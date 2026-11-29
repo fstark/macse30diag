@@ -1,7 +1,7 @@
 passes: 3
 ---
 ╔══════════════════════════════════════════════════════════════╗
-║ SE/30 DIAG 0.6                                        PASS 3 ║
+║ SE/30 DIAG 0.7  Interrupt button: screen patterns     PASS 3 ║
 ╟──────────────────────────────────────────────────────────────╢
 ║ ✓ CPU and ROM       code is running                          ║
 ║ ✓ ROM checksum      {STORED}                                 ║

@@ -2,7 +2,7 @@ fault: via_high_add(2, 5, -2)
 fault: via_high_add(2, 9, -2)
 ---
 ╔══════════════════════════════════════════════════════════════╗
-║ SE/30 DIAG 0.6                                        PASS 1 ║
+║ SE/30 DIAG 0.7  Interrupt button: screen patterns     PASS 1 ║
 ╟──────────────────────────────────────────────────────────────╢
 ║ ✓ CPU and ROM       code is running                          ║
 ║ ✓ ROM checksum      {STORED}                                 ║

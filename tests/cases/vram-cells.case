@@ -5,7 +5,7 @@ fault: vram_cell(0xFE00A000, 1)
 fault: vram_cell(0xFE00FFFC, 1)
 ---
 ╔══════════════════════════════════════════════════════════════╗
-║ SE/30 DIAG 0.6                                               ║
+║ SE/30 DIAG 0.7  Interrupt button: screen patterns            ║
 ╟──────────────────────────────────────────────────────────────╢
 ║ ✓ CPU and ROM       code is running                          ║
 ║ ✓ ROM checksum      {STORED}                                 ║

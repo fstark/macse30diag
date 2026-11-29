@@ -171,6 +171,8 @@ report:
         CALL1   clear
         CALL1   frame
         TEXT    s_title
+        AT      1, 16                   | the interrupt button's hint (M7)
+        TEXT    s_hint
 
         | The summary, row 32, only when video RAM failed: the report stops
         | here. Drawn while CRC_READ is still there. Otherwise C draws it.
@@ -331,7 +333,9 @@ report:
         bra     halt
 
         .section .rodata
-s_title:        .asciz  "SE/30 DIAG 0.6"
+        .globl  s_title, s_hint
+s_title:        .asciz  "SE/30 DIAG 0.7"
+s_hint:         .asciz  "Interrupt button: screen patterns"
 s_cpu:          .asciz  "CPU and ROM"
 s_running:      .asciz  "code is running"
 s_rom:          .asciz  "ROM checksum"

@@ -1,7 +1,7 @@
 fault: via_silent_regs(2, {8, 9}, 0xFF)
 ---
 ╔══════════════════════════════════════════════════════════════╗
-║ SE/30 DIAG 0.6                                        PASS 1 ║
+║ SE/30 DIAG 0.7  Interrupt button: screen patterns     PASS 1 ║
 ╟──────────────────────────────────────────────────────────────╢
 ║ ✓ CPU and ROM       code is running                          ║
 ║ ✓ ROM checksum      {STORED}                                 ║

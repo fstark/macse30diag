@@ -3,7 +3,7 @@ fault: in_pass(2, 2, function() via_stuck(2, 1, 1) end)
 fault: in_pass(3, 3, function() via_stuck(2, 6, 1) end)
 ---
 ╔══════════════════════════════════════════════════════════════╗
-║ SE/30 DIAG 0.6                                        PASS 3 ║
+║ SE/30 DIAG 0.7  Interrupt button: screen patterns     PASS 3 ║
 ╟──────────────────────────────────────────────────────────────╢
 ║ ✓ CPU and ROM       code is running                          ║
 ║ ✓ ROM checksum      {STORED}                                 ║

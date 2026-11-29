@@ -8,7 +8,7 @@ fault: vram_stuck(6, 0)
 fault: vram_stuck(7, 0)
 ---
 ╔══════════════════════════════════════════════════════════════╗
-║ SE/30 DIAG 0.6                                               ║
+║ SE/30 DIAG 0.7  Interrupt button: screen patterns            ║
 ╟──────────────────────────────────────────────────────────────╢
 ║ ✓ CPU and ROM       code is running                          ║
 ║ ✓ ROM checksum      {STORED}                                 ║

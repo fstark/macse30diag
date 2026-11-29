@@ -2,7 +2,7 @@ passes: 2
 fault: in_pass(2, 2, function() in_code({SYM vcheck_body}, {SYM vcheck_body_end}, function() vram_alias({9}) end) end)
 ---
 ╔══════════════════════════════════════════════════════════════╗
-║ SE/30 DIAG 0.6                                        PASS 2 ║
+║ SE/30 DIAG 0.7  Interrupt button: screen patterns     PASS 2 ║
 ╟──────────────────────────────────────────────────────────────╢
 ║ ✓ CPU and ROM       code is running                          ║
 ║ ✓ ROM checksum      {STORED}                                 ║

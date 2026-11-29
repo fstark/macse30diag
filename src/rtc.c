@@ -13,7 +13,7 @@
 #define PERIOD      39168u      /* 50 ms of VIA1 timer 2 (783.36 kHz) */
 #define PERIODS     24          /* 1.2 s at most */
 #define CAP         100000u     /* reads of the timer per period, at most */
-#define LOST_YEAR   1989        /* before it, the clock lost its time */
+#define LOST_YEAR   1989        /* before it, the date was reset or never set (M7) */
 
 static volatile uint8_t *orb, *ddrb;
 static uint8_t base, ddr0;
@@ -229,6 +229,6 @@ int rtc_report(const struct rtc_result *r)
     else if (!r->one_hz)
         evidence("1 Hz never reaches VIA1: UK4 pin 1 to UK12 pin 43 (CA2)");
     if (year_of(r->seconds, &month, &day) < LOST_YEAR)
-        evidence("date lost: battery BT1 may be flat");
+        evidence("date before 1989: set it; if lost again, battery BT1");
     return fault;
 }

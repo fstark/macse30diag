@@ -1,7 +1,7 @@
 fault: in_code({SYM adb_test}, {SYM adb_report}, function() via_force_first(1, 0, 3, 0, 2) end)
 ---
 ╔══════════════════════════════════════════════════════════════╗
-║ SE/30 DIAG 0.6                                        PASS 1 ║
+║ SE/30 DIAG 0.7  Interrupt button: screen patterns     PASS 1 ║
 ╟──────────────────────────────────────────────────────────────╢
 ║ ✓ CPU and ROM       code is running                          ║
 ║ ✓ ROM checksum      {STORED}                                 ║
