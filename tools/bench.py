@@ -4,7 +4,7 @@
   bench.py [CASE...]   every tests/cases/*.case, or the cases named
 
 A case file is zero or more "fault: <Lua call>" lines, then at most one of
-each of these, before a line "---" and the 42 rows of the expected screen:
+each of these, before a line "---" and the 34 rows of the expected screen:
 
   ram: SIZE            MAME's -ramsize (8M when absent)
   rtc: YYYYMMDDhhmmss  the clock chip's time (DEFAULT_RTC when absent), in UTC

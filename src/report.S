@@ -172,11 +172,11 @@ report:
         CALL1   frame
         TEXT    s_title
 
-        | The summary, row 40, only when video RAM failed: the report stops
+        | The summary, row 32, only when video RAM failed: the report stops
         | here. Drawn while CRC_READ is still there. Otherwise C draws it.
         VRAM_FAULT
         beq     2f
-        AT      40, 0
+        AT      32, 0
         lea     s_1_fault,%a0
         cmp.l   CRC_STORED,CRC_READ
         beq     1f

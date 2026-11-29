@@ -83,10 +83,10 @@ exception:
         bhi     1f
         move.l  2(%sp),%d4              | the stacked PC
         moveq   #1,%d5
-1:      lea     TEXT0+40*ROWSTRIDE+2,CUR
+1:      lea     TEXT0+32*ROWSTRIDE+2,CUR    | the summary row
         lea     s_blank,%a0
         CALL1   draw_text
-        lea     TEXT0+40*ROWSTRIDE+2,CUR
+        lea     TEXT0+32*ROWSTRIDE+2,CUR
         lea     s_stopped,%a0
         CALL1   draw_text
         move.l  %d3,%d1

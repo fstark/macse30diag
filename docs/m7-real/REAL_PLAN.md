@@ -7,7 +7,7 @@ Spec: [REAL.md](REAL.md)
 |-------|-------------|--------|
 | 1 | The build on Linux, the bench's new functions, scc-clock, make probe retired | **Done** |
 | 2 | The tone timed by the ROM | **Done** |
-| 3 | The 8×10 font and 34 rows | |
+| 3 | The 8×10 font and 34 rows | **Done** |
 | 4 | The verdict first | |
 | 5 | `~` for a test that came and went | |
 | 6 | ADB: the held reply collected | |

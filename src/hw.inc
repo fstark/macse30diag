@@ -15,10 +15,11 @@
 #define PAGE_SIZE       0x8000
 #define PIC             0xFE008040
 
-| The screen: 64 bytes a line, a text row is 8 lines.
+| The screen: 64 bytes a line, a text row is 10 lines (M7: 34 rows of 10,
+| lines 1 to 340 of the picture; docs/m7-real/REAL_DESIGN.md 5.2).
 #define LINE            64
-#define ROWSTRIDE       512
-#define TEXT0           0xFE008100      /* PIC + 3 * LINE: row 0, column 0 */
+#define ROWSTRIDE       640
+#define TEXT0           0xFE008080      /* PIC + LINE: row 0, column 0 */
 
 | The workspace, from M2: page 1 of video RAM. .bss from VRAM up (rom.ld),
 | the stack from STACK_TOP down, 4K. docs/m2-vias/VIAS_DESIGN.md, section 3.

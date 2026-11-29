@@ -38,8 +38,7 @@ c_entry:
 text_at:
         movem.l %d2/%a2/%a5/%a6,-(%sp)
         move.l  20(%sp),%d0             | row
-        moveq   #9,%d1
-        lsl.l   %d1,%d0                 | * ROWSTRIDE
+        mulu.w  #ROWSTRIDE,%d0
         add.l   24(%sp),%d0             | col
         add.l   #TEXT0+2,%d0
         move.l  %d0,CUR

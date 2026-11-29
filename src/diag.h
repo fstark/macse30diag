@@ -5,13 +5,15 @@
 #include <stdint.h>
 
 /* The report's rows, as M1's assembly lays them out; from M6 the RAM zone
-   takes rows 37 and 38 (docs/m6-passes/PASSES_DESIGN.md, section 4). */
+   takes the two rows above the summary's rule (docs/m6-passes/
+   PASSES_DESIGN.md, section 4); from M7 34 rows of 10 lines
+   (docs/m7-real/REAL_DESIGN.md 4). */
 #define ROW_TITLE   1
 #define ROW_FIRST   6       /* the first row after Video RAM */
-#define ROW_LAST    36      /* the last row of tests */
-#define ZONE_RULE   37      /* the RAM zone's divider */
-#define ZONE_ROW    38      /* the RAM zone */
-#define ROW_SUMMARY 40
+#define ROW_LAST    28      /* the last row of tests */
+#define ZONE_RULE   29      /* the RAM zone's divider */
+#define ZONE_ROW    30      /* the RAM zone */
+#define ROW_SUMMARY 32
 #define COL_FOUND   18
 #define COLUMNS     60
 

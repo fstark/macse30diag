@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """MAME's picture of the screen, turned back into text.
 
-  screen.py IMAGE    print the 42 text rows of the screen
+  screen.py IMAGE    print the 34 text rows of the screen
 
 IMAGE is a PNG (8 bits a sample: grey, RGB, palette, grey+alpha, RGBA) or a
-PBM (P4). It must be 512x342. Text row r, column c is the 8x8 cell at pixel
-(8c, 3+8r); each cell is matched exactly against the glyphs of tools/font.py,
-and '?' is written when none matches.
+PBM (P4). It must be 512x342. Text row r, column c is the 8x10 cell at pixel
+(8c, 1+10r) (M7); each cell is matched exactly against the glyphs of
+tools/font.py, and '?' is written when none matches.
 """
 
 import os
@@ -18,7 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import font  # noqa: E402
 
 WIDTH, HEIGHT = 512, 342
-ROWS, COLS, TOP = 42, 64, 3
+ROWS, COLS, TOP, CELL_H = 34, 64, 1, 10
 
 
 def paeth(a, b, c):
@@ -121,8 +121,8 @@ def text(path):
         chars = []
         for c in range(COLS):
             cell = bytes(
-                sum(0x80 >> i for i in range(8) if px[TOP + 8 * r + y][8 * c + i])
-                for y in range(8))
+                sum(0x80 >> i for i in range(8) if px[TOP + CELL_H * r + y][8 * c + i])
+                for y in range(CELL_H))
             chars.append(lookup.get(cell, "?"))
         lines.append("".join(chars))
     return lines

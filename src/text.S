@@ -11,13 +11,16 @@
         .text
 
 | draw_char, level 2 (leaf): the glyph of code %d0.b at CUR; CUR += 1.
-| Destroys %d0 and %a2 only: the level-1 routines rely on it.
+| A glyph is 10 bytes (M7). Destroys %d0 and %a2 only: the level-1 routines
+| rely on it.
         .globl  draw_char
 draw_char:
         lea     font,%a2
         and.l   #0x7F,%d0
-        lsl.w   #3,%d0
+        add.w   %d0,%d0                 | * 2
         adda.w  %d0,%a2
+        lsl.w   #2,%d0                  | * 8
+        adda.w  %d0,%a2                 | * 10 in all
         move.b  (%a2)+,(CUR)
         move.b  (%a2)+,1*LINE(CUR)
         move.b  (%a2)+,2*LINE(CUR)
@@ -26,6 +29,8 @@ draw_char:
         move.b  (%a2)+,5*LINE(CUR)
         move.b  (%a2)+,6*LINE(CUR)
         move.b  (%a2)+,7*LINE(CUR)
+        move.b  (%a2)+,8*LINE(CUR)
+        move.b  (%a2)+,9*LINE(CUR)
         addq.l  #1,CUR
         RET2
 
@@ -100,10 +105,9 @@ draw_addr:
 column:
         move.l  CUR,%d1
         sub.l   #TEXT0,%d1
-        divu.w  #ROWSTRIDE,%d1          | the row; at most 21 056 / 512
+        divu.w  #ROWSTRIDE,%d1          | the row; at most 21 183 / 640
         and.l   #0xFFFF,%d1
-        moveq   #9,%d2
-        lsl.l   %d2,%d1                 | * ROWSTRIDE
+        mulu.w  #ROWSTRIDE,%d1
         add.l   #TEXT0+2,%d1
         add.l   %d0,%d1
         move.l  %d1,CUR
@@ -131,7 +135,7 @@ clear:
 frame:
         lea     TEXT0,CUR
         lea     frame_rows,%a0
-        moveq   #41,%d2
+        moveq   #33,%d2
 1:      move.b  (%a0)+,%d0              | left
         CALL2   draw_char
         moveq   #61,%d1
@@ -165,9 +169,9 @@ frame_rows:
         .byte   TL, H2, TR              | row 0
         .byte   V2, 0x20, V2            | row 1: the title
         .byte   RL, H1, RR              | row 2
-        .rept   36                      | rows 3 to 38: the tests
+        .rept   28                      | rows 3 to 30: the tests, the RAM zone
         .byte   V2, 0x20, V2
         .endr
-        .byte   RL, H1, RR              | row 39
-        .byte   V2, 0x20, V2            | row 40: the summary
-        .byte   BL, H2, BR              | row 41
+        .byte   RL, H1, RR              | row 31
+        .byte   V2, 0x20, V2            | row 32: the summary
+        .byte   BL, H2, BR              | row 33
