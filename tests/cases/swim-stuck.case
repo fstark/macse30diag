@@ -11,7 +11,7 @@ fault: swim_stuck(3, 0)
 ║ Main RAM          SIMM3+4: 4 x 1MB   SIMM1+2: 4 x 1MB      ✓ ║
 ║ SCC UG12          registers, interrupt, clock 3.68 MHz     ✓ ║
 ║ SCSI UI12         registers, bus lines                     ✓ ║
-║ Sound UE10        memory, interrupt, sample rate 22.3 kHz  ✓ ║
+║ Sound UE10        memory                                   ✓ ║
 ║   tone played: if none was heard, check UB10, UB11, J11      ║
 ║ SWIM UJ11         registers, drives                        × ║
 ║   data bit 3 reads 0 whatever is written                     ║

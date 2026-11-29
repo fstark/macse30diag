@@ -1,6 +1,7 @@
 /* sound.c: the sound chip (Apple Sound Chip, UE10): its memory and data and
-   address pins, a register, its interrupt to VIA2, its sample rate against
-   VIA1, and a tone for the person at the board.
+   address pins, a register, and a tone for the person at the board. Its
+   interrupt and sample rate are not checked from M7: on the board neither
+   its status nor its interrupt moved (docs/m7-real/REAL.md).
    See docs/m5-rest/REST_DESIGN.md, sections 2, 5.2 and 6. */
 #include "diag.h"
 
@@ -15,12 +16,7 @@
 #define R_RATE      0x807
 #define FAR         0x7FF       /* the opposite value goes here */
 
-#define POLLS       60000       /* reads of the status: more than 60 ms */
-#define DRAIN       23501       /* 30 ms of VIA1 timer 2 (783.36 kHz) */
-#define SAMPLES     512         /* between two half-empty points */
-#define EXPECTED    2225        /* 22.25 kHz in 10 Hz units (Guide p.400) */
 
-enum { RATE_NONE, RATE_NEEDS_VIA1, RATE_NO_SAMPLE, RATE_OFF };
 
 /* UE10's pins, from the schematic (sheet 8 and the pin matrices): data bit n
    is the chip's Dn, the CPU's D24 + n. */
@@ -113,138 +109,74 @@ static void address_pins(struct sound_result *r)
     wr(R_VOLUME, 0);
 }
 
-/* Wait for one of the status bits: each read clears them. */
-static int wait_status(uint8_t bits)
-{
-    unsigned i;
-
-    for (i = 0; i < POLLS; i++)
-        if (rd(R_STATUS) & bits)
-            return 1;
-    return 0;
-}
-
 static uint32_t t2(void)
 {
     return via_counter(&via1_chip, 8, 9);
 }
 
-/* 30 ms for the FIFO to drain, on VIA1's timer 2 when it can be used, and
-   at most POLLS reads either way. */
-static void drain(int timed)
-{
-    uint32_t start = timed ? t2() : 0;
-    unsigned i;
+/* The tone (M7, docs/m7-real/REAL_DESIGN.md 5.6): a square wave of about
+   1 kHz (11 samples at $C0, 11 at $40) on both channels for about 345 ms, at
+   volume 3 of 7. On the board neither the status nor the interrupt ever
+   moved (docs/probe/PROBE.md), so the ROM keeps its own pace: VIA1's timer
+   2 when it can be used (the chip and the VIAs run from one crystal), else
+   rounds of busy_loop. */
+#define FIRST       0x3FE       /* the first fill: heard on the board (probe 1) */
+#define QUEUE       0x300       /* samples kept queued once the first ran down */
+#define TONE_COUNTS 270270u     /* 345 ms of VIA1 timer 2 (783.36 kHz) */
+#define TAIL_COUNTS 27000u      /* QUEUE samples' time: the last ones play */
+#define ROUNDS      200000u     /* at most, either way */
+#define BLOCK_TURNS 90000u      /* busy_loop: about 46 ms, FIRST samples' time */
+#define BLOCKS      7
 
-    for (i = 0; i < POLLS; i++) {
-        (void)rd(0x800);                  /* brings MAME's chip up to date (asc.cpp:309) */
-        if (timed && ((start - t2()) & 0xFFFF) >= DRAIN)
-            break;
-    }
+static unsigned phase;
+
+static void sample(void)
+{
+    uint8_t v = phase < 11 ? 0xC0 : 0x40;
+
+    if (++phase == 22)
+        phase = 0;
+    wr(0, v);
+    wr(0x400, v);
 }
 
-static void fill(unsigned n, uint8_t v)
-{
-    while (n--)
-        wr(0, v);
-}
-
-/* The interrupt and the sample rate: FIFO mode, silence ($80) at volume 0.
-   512 samples pass between two half-empty points, whatever the speed of the
-   writes, so the rate needs no calibration. */
-static void interrupt_rate(const struct result *via1, const struct result *via2, struct sound_result *r)
-{
-    volatile uint8_t *ifr2 = chip_reg(&via2_chip, 13);
-    int timed = via1_usable(via1), flagged = via2_usable(via2);
-    uint32_t c1 = 0, c2, d;
-
-    if (flagged)
-        *ifr2 = 0x10;
-    (void)rd(R_STATUS);
-    wr(R_VOLUME, 0);
-    wr(R_CONTROL, 0);
-    wr(R_RATE, 0);
-    wr(R_MODE, 1);
-    fill(0x3FE, 0x80);
-    (void)rd(R_STATUS);                   /* a real chip flags empty and half at start (asc.cpp:647-654) */
-    if (flagged)
-        *ifr2 = 0x10;
-    if (timed) {
-        *chip_reg(&via1_chip, 8) = 0xFF;
-        *chip_reg(&via1_chip, 9) = 0xFF;
-    }
-    if (!wait_status(0x01)) {
-        r->rate_why = RATE_NO_SAMPLE;
-        goto done;
-    }
-    if (timed)
-        c1 = t2();
-    if (flagged) {
-        if (!(*ifr2 & 0x10))
-            r->irq_why = IRQ_NEVER;
-        *ifr2 = 0x10;
-    }
-    fill(0x200, 0x80);                    /* the count was 0x1FE or less: 0x3FE at most */
-    if (!wait_status(0x01)) {
-        r->rate_why = RATE_NO_SAMPLE;
-        goto done;
-    }
-    if (timed) {
-        c2 = t2();
-        d = (c1 - c2) & 0xFFFF;
-        if (d == 0) {
-            r->rate_why = RATE_NO_SAMPLE;
-        } else {
-            r->rate10 = ((uint32_t)SAMPLES * 78336u + d / 2) / d;
-            if (r->rate10 < EXPECTED * 95 / 100 || r->rate10 > EXPECTED * 105 / 100)
-                r->rate_why = RATE_OFF;
-        }
-    } else {
-        r->rate_why = RATE_NEEDS_VIA1;
-    }
-done:
-    drain(timed);
-    wr(R_MODE, 0);
-    if (flagged)
-        *ifr2 = 0x10;
-    if (!timed && r->rate_why == RATE_NONE)
-        r->rate_why = RATE_NEEDS_VIA1;
-    if (r->rate_why == RATE_NO_SAMPLE || r->rate_why == RATE_OFF)
-        r->flags |= TIMERS_FAIL;
-    if (r->irq_why)
-        r->flags |= IRQ_FAIL;
-}
-
-/* The tone: a square wave of about 1 kHz (11 samples at $C0, 11 at $40) on
-   both channels for about 345 ms, at volume 3 of 7, then silence. */
 static void tone(int timed)
 {
-    unsigned phase = 0, block, i;
-    uint8_t v;
+    uint32_t written, gone = 0, prev, now, i;
 
     wr(R_MODE, 0);
     wr(R_VOLUME, 0x60);
     wr(R_RATE, 0);
     wr(R_CONTROL, 0x02);                  /* stereo: FIFO B at 0x400 */
-    wr(R_FIFOMODE, 0x80);                 /* clears the FIFO on the real chip */
+    wr(R_FIFOMODE, 0x80);                 /* the FIFO cleared */
+    wr(R_FIFOMODE, 0x00);
     (void)rd(R_STATUS);
     wr(R_MODE, 1);
-    for (block = 0; block < 16; block++) {
-        unsigned n = block == 0 ? 0x3FE : 0x200;
-
-        if (block > 0 && !wait_status(0x05))
-            break;
-        for (i = 0; i < n; i++) {
-            v = block >= 14 ? 0x80 : (phase < 11 ? 0xC0 : 0x40);
-            if (++phase == 22)
-                phase = 0;
-            wr(0, v);
-            wr(0x400, v);
+    phase = 0;
+    for (written = 0; written < FIRST; written++)
+        sample();
+    if (timed) {
+        *chip_reg(&via1_chip, 8) = 0xFF;
+        *chip_reg(&via1_chip, 9) = 0xFF;
+        prev = t2();
+        for (i = 0; i < ROUNDS && gone < TONE_COUNTS + TAIL_COUNTS; i++) {
+            (void)rd(0x800);              /* brings MAME's chip up to date (asc.cpp:309) */
+            now = t2();
+            gone += (prev - now) & 0xFFFF;
+            prev = now;
+            while (gone < TONE_COUNTS && written < gone * 10 / 352 + QUEUE) {
+                sample();                 /* 35.2 counts a sample */
+                written++;
+            }
         }
-        if (block == 0)
-            (void)rd(R_STATUS);           /* the start flags */
+    } else {
+        for (i = 0; i < BLOCKS; i++) {
+            busy_loop(BLOCK_TURNS);
+            for (written = 0; written < FIRST; written++)
+                sample();
+        }
+        busy_loop(BLOCK_TURNS);
     }
-    drain(timed);
     wr(R_MODE, 0);
     wr(R_VOLUME, 0);
     wr(R_CONTROL, 0);
@@ -254,9 +186,9 @@ void sound_test(const struct result *via1, const struct result *via2, int play, 
 {
     uint8_t a, b;
 
+    (void)via2;
     memset(r, 0, sizeof *r);
     r->via1 = (uint8_t)via1_usable(via1);
-    r->via2 = (uint8_t)via2_usable(via2);
     bus_error = 0;
     wr(R_MODE, 0);                        /* the state at power on is not documented */
     a = try_cell(0x28);
@@ -275,27 +207,10 @@ void sound_test(const struct result *via1, const struct result *via2, int play, 
         r->flags |= LINES_FAIL;
         return;
     }
-    interrupt_rate(via1, via2, r);
-    if (bus_error) {
-        r->flags = NO_ANSWER;
-        return;
-    }
-    if (play && !r->flags) {
+    if (play) {
         tone(r->via1);
         r->toned = 1;
     }
-}
-
-/* "22.3": a rate in 10 Hz units, to 100 Hz. Finer would flicker: MAME's
-   22 257 Hz is 2 Hz from the 22.255 boundary, and the measure moves by a few
-   VIA counts from run to run. */
-static char *put_khz(char *p, uint32_t v10)
-{
-    uint32_t v = (v10 + 5) / 10;
-
-    p = put_dec(p, v / 10);
-    p = put_str(p, ".");
-    return put_dec(p, v % 10);
 }
 
 #define MAX_PINS    5
@@ -309,17 +224,7 @@ int sound_report(const struct sound_result *r)
         report_line("Sound UE10", "no answer", V_FAIL);
         return 1;
     }
-    p = put_str(found, "memory");
-    if (r->via2)
-        p = put_str(p, ", interrupt");
-    if (r->via1) {
-        p = put_str(p, ", sample rate");
-        if (r->rate10) {
-            p = put_str(p, " ");
-            p = put_khz(p, r->rate10);
-            put_str(p, " kHz");
-        }
-    }
+    put_str(found, "memory");
     report_line("Sound UE10", found, r->flags ? V_FAIL : V_OK);
 
     if (r->pair & 0x80) {
@@ -370,31 +275,10 @@ int sound_report(const struct sound_result *r)
         put_str(p, more == 1 ? " more pin" : " more pins");
         evidence(line);
     }
-    if (r->flags & DATA_FAIL) {
-        evidence("not tested: address lines, interrupt, sample rate");
-        return 1;
-    }
-    if (r->flags & LINES_FAIL) {
-        evidence("not tested: interrupt, sample rate");
-        return 1;
-    }
-    if (r->rate_why == RATE_NO_SAMPLE) {
-        evidence("plays no sample: check its clock, UE10 pin 14 (C16M)");
-        evidence("not tested: interrupt, sample rate");
-        return 1;
-    }
-    if (r->irq_why == IRQ_NEVER)
-        evidence("interrupt never arrives: UE10 pin 13 to UK11 pin 19 (CB1)");
-    if (r->rate_why == RATE_OFF) {
-        p = put_str(line, "sample rate ");
-        p = put_khz(p, r->rate10);
-        put_str(p, " kHz, expected 22.3 kHz");
-        evidence(line);
-    }
-    if (!r->via2)
-        evidence("not tested: interrupt, needs VIA2");
-    if (!r->via1)
-        evidence("not tested: sample rate, needs VIA1");
+    if (r->flags & DATA_FAIL)
+        evidence("not tested: address lines, tone");
+    if (r->flags & LINES_FAIL)
+        evidence("not tested: tone");
     if (r->toned)
         evidence("tone played: if none was heard, check UB10, UB11, J11");
     return r->flags != 0;

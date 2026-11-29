@@ -17,14 +17,14 @@ fault: in_pass(3, 3, function() via_stuck(2, 6, 1) end)
 ║ Main RAM          not tested: needs VIA2                   – ║
 ║ SCC UG12          registers, interrupt, clock 3.68 MHz     ✓ ║
 ║ SCSI UI12         registers, bus lines                     ✓ ║
-║ Sound UE10        memory, sample rate 22.3 kHz             ✓ ║
-║   not tested: interrupt, needs VIA2                          ║
+║ Sound UE10        memory                                   ✓ ║
 ║   tone played: if none was heard, check UB10, UB11, J11      ║
 ║ SWIM UJ11         registers, drives on J8 and J6           ✓ ║
 ║ Clock chip UK4    1 Hz, seconds, 2026-11-21 14:05          ✓ ║
 ║ ADB UL11          controller, keyboard, mouse              ✓ ║
 ║ FPU UI5           registers, arithmetic                    ✓ ║
 ║ Video ROM UK6     checksum {VCRC}                        ✓ ║
+║                                                              ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

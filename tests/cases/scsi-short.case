@@ -12,7 +12,7 @@ fault: scsi_short(0, 3, 0, 4)
 ║ SCC UG12          registers, interrupt, clock 3.68 MHz     ✓ ║
 ║ SCSI UI12         registers, bus lines                     × ║
 ║   bus lines DB3 and DB4 move together (J4 pins 10, 23)       ║
-║ Sound UE10        memory, interrupt, sample rate 22.3 kHz  ✓ ║
+║ Sound UE10        memory                                   ✓ ║
 ║   tone played: if none was heard, check UB10, UB11, J11      ║
 ║ SWIM UJ11         registers, drives on J8 and J6           ✓ ║
 ║ Clock chip UK4    1 Hz, seconds, 2026-11-21 14:05          ✓ ║

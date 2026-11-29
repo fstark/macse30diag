@@ -11,9 +11,9 @@ fault: asc_alias(5)
 ║ Main RAM          SIMM3+4: 4 x 1MB   SIMM1+2: 4 x 1MB      ✓ ║
 ║ SCC UG12          registers, interrupt, clock 3.68 MHz     ✓ ║
 ║ SCSI UI12         registers, bus lines                     ✓ ║
-║ Sound UE10        memory, interrupt, sample rate           × ║
+║ Sound UE10        memory                                   × ║
 ║   UE10 pin 2 (A5) has no effect                              ║
-║   not tested: interrupt, sample rate                         ║
+║   not tested: tone                                           ║
 ║ SWIM UJ11         registers, drives on J8 and J6           ✓ ║
 ║ Clock chip UK4    1 Hz, seconds, 2026-11-21 14:05          ✓ ║
 ║ ADB UL11          controller, keyboard, mouse              ✓ ║

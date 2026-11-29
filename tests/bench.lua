@@ -498,14 +498,6 @@ function asc_alias(line)
     end)
 end
 
--- The chip plays no sample: its status never shows a FIFO event. (The
--- interrupt still comes in MAME; the test waits on the status first.)
-function asc_stopped()
-    chip_change("asc_status", ASC + 0x804, 4, function(a, mask, b)
-        if byte_addr(a, mask) == ASC + 0x804 then return b & 0xF0 else return b end
-    end)
-end
-
 -- The SWIM, from M5: register n at + n * 0x200 (macii.cpp:393-412); a read
 -- gives the byte on both bytes of the word (macii.cpp:400).
 local SWIM, SWIM_SIZE = 0x50F16000, 0x2000

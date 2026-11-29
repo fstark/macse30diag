@@ -14,8 +14,7 @@ fault: via_invert(1, 0)
 ║ SCC UG12          registers, interrupt, loopback           ✓ ║
 ║   not tested: clock, needs VIA1                              ║
 ║ SCSI UI12         registers, bus lines                     ✓ ║
-║ Sound UE10        memory, interrupt                        ✓ ║
-║   not tested: sample rate, needs VIA1                        ║
+║ Sound UE10        memory                                   ✓ ║
 ║   tone played: if none was heard, check UB10, UB11, J11      ║
 ║ SWIM UJ11         registers                                ✓ ║
 ║   not tested: drives, needs VIA1                             ║
@@ -23,6 +22,7 @@ fault: via_invert(1, 0)
 ║ ADB UL11          not tested: needs VIA1                   – ║
 ║ FPU UI5           registers, arithmetic                    ✓ ║
 ║ Video ROM UK6     checksum {VCRC}                        ✓ ║
+║                                                              ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

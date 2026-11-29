@@ -14,7 +14,7 @@ fault: in_pass(2, 2, function() in_code({SYM vcheck_body}, {SYM vcheck_body_end}
 ║ Main RAM          SIMM3+4: 4 x 1MB   SIMM1+2: 4 x 1MB      ✓ ║
 ║ SCC UG12          registers, interrupt, clock 3.68 MHz     ✓ ║
 ║ SCSI UI12         registers, bus lines                     ✓ ║
-║ Sound UE10        memory, interrupt, sample rate 22.3 kHz  ✓ ║
+║ Sound UE10        memory                                   ✓ ║
 ║   tone played: if none was heard, check UB10, UB11, J11      ║
 ║ SWIM UJ11         registers, drives on J8 and J6           ✓ ║
 ║ Clock chip UK4    1 Hz, seconds, 2026-11-21 14:05          ✓ ║

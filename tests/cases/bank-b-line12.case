@@ -12,7 +12,7 @@ fault: ram_alias(0x400000, 0x7FFFFF, 12)
 ║   SIMM1+2: address line 12 has no effect                     ║
 ║ SCC UG12          registers, interrupt, clock 3.68 MHz     ✓ ║
 ║ SCSI UI12         registers, bus lines                     ✓ ║
-║ Sound UE10        memory, interrupt, sample rate 22.3 kHz  ✓ ║
+║ Sound UE10        memory                                   ✓ ║
 ║   tone played: if none was heard, check UB10, UB11, J11      ║
 ║ SWIM UJ11         registers, drives on J8 and J6           ✓ ║
 ║ Clock chip UK4    1 Hz, seconds, 2026-11-21 14:05          ✓ ║

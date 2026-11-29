@@ -14,7 +14,7 @@ fault: scsi_force(4, 6, 1)
 ║   bus line on, nothing driving it: BSY                       ║
 ║   plug in a drive or a terminator: if it stays on, it is     ║
 ║   stuck on; then the shorts are tested too                   ║
-║ Sound UE10        memory, interrupt, sample rate 22.3 kHz  ✓ ║
+║ Sound UE10        memory                                   ✓ ║
 ║   tone played: if none was heard, check UB10, UB11, J11      ║
 ║ SWIM UJ11         registers, drives on J8 and J6           ✓ ║
 ║ Clock chip UK4    1 Hz, seconds, 2026-11-21 14:05          ✓ ║
