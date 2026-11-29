@@ -10,18 +10,18 @@ fault: vram_stuck(7, 0)
 ╔══════════════════════════════════════════════════════════════╗
 ║ SE/30 DIAG 0.6                                               ║
 ╟──────────────────────────────────────────────────────────────╢
-║ CPU and ROM       code is running                          ✓ ║
-║ ROM checksum      {STORED}                                 ✓ ║
-║ Video RAM         64K in UC6, UC7                          × ║
-║   UC7 pin 5 (D24): reads 0 whatever is written               ║
-║   UC7 pin 6 (D25): reads 0 whatever is written               ║
-║   UC7 pin 19 (D26): reads 0 whatever is written              ║
-║   UC7 pin 20 (D27): reads 0 whatever is written              ║
-║   UC6 pin 5 (D28): reads 0 whatever is written               ║
-║   UC6 pin 6 (D29): reads 0 whatever is written               ║
-║   UC6 pin 19 (D30): reads 0 whatever is written              ║
-║   UC6 pin 20 (D31): reads 0 whatever is written              ║
-║   cells not tested: a data or address line failed            ║
+║ ✓ CPU and ROM       code is running                          ║
+║ ✓ ROM checksum      {STORED}                                 ║
+║ × Video RAM         64K in UC6, UC7                          ║
+║     UC7 pin 5 (D24): reads 0 whatever is written             ║
+║     UC7 pin 6 (D25): reads 0 whatever is written             ║
+║     UC7 pin 19 (D26): reads 0 whatever is written            ║
+║     UC7 pin 20 (D27): reads 0 whatever is written            ║
+║     UC6 pin 5 (D28): reads 0 whatever is written             ║
+║     UC6 pin 6 (D29): reads 0 whatever is written             ║
+║     UC6 pin 19 (D30): reads 0 whatever is written            ║
+║     UC6 pin 20 (D31): reads 0 whatever is written            ║
+║     cells not tested: a data or address line failed          ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

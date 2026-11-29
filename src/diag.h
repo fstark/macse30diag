@@ -14,10 +14,16 @@
 #define ZONE_RULE   29      /* the RAM zone's divider */
 #define ZONE_ROW    30      /* the RAM zone */
 #define ROW_SUMMARY 32
-#define COL_FOUND   18
 #define COLUMNS     60
 
-/* The verdicts, one glyph each at the last column (tools/font.py): passed,
+/* A test's line: the verdict, then its name, then what was found; evidence
+   lines under it (M7: docs/m7-real/REAL_DESIGN.md 4). */
+#define COL_VERDICT  0
+#define COL_NAME     2
+#define COL_FOUND    20
+#define COL_EVIDENCE 4
+
+/* The verdicts, one glyph each in the first column (tools/font.py): passed,
    failed (or no answer), not tested. */
 #define V_OK        "\x0e"
 #define V_FAIL      "\x0f"

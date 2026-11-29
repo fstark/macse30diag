@@ -7,13 +7,13 @@ fault: vram_cell(0xFE00FFFC, 1)
 ╔══════════════════════════════════════════════════════════════╗
 ║ SE/30 DIAG 0.6                                               ║
 ╟──────────────────────────────────────────────────────────────╢
-║ CPU and ROM       code is running                          ✓ ║
-║ ROM checksum      {STORED}                                 ✓ ║
-║ Video RAM         64K in UC6, UC7                          × ║
-║   bad cell FE00 0104: wrote 00000000, read 00000001          ║
-║   bad cell FE00 4404: wrote 00000000, read 00000001          ║
-║   bad cell FE00 9000: wrote 00000000, read 00000001          ║
-║   and 2 more bad cells                                       ║
+║ ✓ CPU and ROM       code is running                          ║
+║ ✓ ROM checksum      {STORED}                                 ║
+║ × Video RAM         64K in UC6, UC7                          ║
+║     bad cell FE00 0104: wrote 00000000, read 00000001        ║
+║     bad cell FE00 4404: wrote 00000000, read 00000001        ║
+║     bad cell FE00 9000: wrote 00000000, read 00000001        ║
+║     and 2 more bad cells                                     ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

@@ -266,11 +266,11 @@ void cells_report(void)
             p = put_str(p, " wrong ");
             p = put_times(p, sum);
             put_str(p, " times in the cell test");
-            if (length(line) > COLUMNS - 2) {      /* the count of bits instead */
+            if (length(line) > COLUMNS - COL_EVIDENCE) {    /* the count of bits instead */
                 p = put_str(line, sockets[b][lane]);
                 p = put_str(p, ": ");
                 p = put_dec(p, bits);
-                p = put_str(p, " data bits wrong ");
+                p = put_str(p, " bits wrong ");
                 p = put_times(p, sum);
                 put_str(p, " times in the cell test");
             }

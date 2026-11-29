@@ -22,10 +22,10 @@
         CALL1   column
 .endm
 
-| The columns inside the frame: what was found, the verdict.
-#define COL_FOUND       18
-#define COL_OK          59              /* the verdict: one glyph, the last column */
-#define COL_FAIL        59
+| The columns inside the frame: the verdict, the name, what was found (M7,
+| docs/m7-real/REAL_DESIGN.md 4, as diag.h).
+#define COL_NAME        2
+#define COL_FOUND       20
 
 | Z clear when video RAM has a fault: a line, the data pair or a bad cell.
 .macro VRAM_FAULT
@@ -187,43 +187,45 @@ report:
 
         | Step 1, row 3: if this shows, the code runs.
         AT      3, 0
+        TEXT    s_ok
+        COLUMN  COL_NAME
         TEXT    s_cpu
         COLUMN  COL_FOUND
         TEXT    s_running
-        COLUMN  COL_OK
-        TEXT    s_ok
 
-        | Step 2, row 4.
+        | Step 2, row 4: the verdict first.
         AT      4, 0
+        lea     s_ok,%a0
+        cmp.l   CRC_STORED,CRC_READ
+        beq     1f
+        lea     s_fail,%a0
+1:      CALL1   draw_text
+        COLUMN  COL_NAME
         TEXT    s_rom
         COLUMN  COL_FOUND
         move.l  CRC_READ,%d1
         CALL1   draw_hex
         cmp.l   CRC_STORED,CRC_READ
-        bne     1f
-        COLUMN  COL_OK
-        TEXT    s_ok
-        bra     2f
-1:      TEXT    s_expected
+        beq     2f
+        TEXT    s_expected
         move.l  CRC_STORED,%d1
         CALL1   draw_hex
-        COLUMN  COL_FAIL
-        TEXT    s_fail
 2:
         | From here on, %d7 is LOOP.
 
-        | Step 3, row 5, and its evidence lines.
+        | Step 3, row 5, and its evidence lines: the verdict first.
         AT      5, 0
+        lea     s_ok,%a0
+        VRAM_FAULT
+        beq     1f
+        lea     s_fail,%a0
+1:      CALL1   draw_text
+        COLUMN  COL_NAME
         TEXT    s_vram
         COLUMN  COL_FOUND
         TEXT    s_64k
         VRAM_FAULT
-        bne     1f
-        COLUMN  COL_OK
-        TEXT    s_ok
-        bra     c_entry                 | video RAM passed: the workspace, and C
-1:      COLUMN  COL_FAIL
-        TEXT    s_fail
+        beq     c_entry                 | video RAM passed: the workspace, and C
 
         | The data lines, by chip and pin.
         FOLD    VR_ZERO
@@ -338,7 +340,7 @@ s_vram:         .asciz  "Video RAM"
 s_64k:          .asciz  "64K in UC6, UC7"
 s_ok:           .byte   0x0E, 0         | the check mark (tools/font.py)
 s_fail:         .byte   0x0F, 0         | the cross
-s_indent:       .asciz  "  "
+s_indent:       .asciz  "    "
 s_uc7:          .asciz  "UC7 pin "
 s_uc6:          .asciz  "UC6 pin "
 s_open_d:       .asciz  " (D"
@@ -350,13 +352,13 @@ s_together:     .asciz  " move together"
 s_reads_0:      .asciz  " reads 0 whatever is written"
 s_reads_1:      .asciz  " reads 1 whatever is written"
 s_no_follow:    .asciz  " does not follow writes"
-s_and:          .asciz  "  and "
-s_addr_lines:   .asciz  "  address lines "
-s_addr_line:    .asciz  "  address line "
+s_and:          .asciz  "    and "
+s_addr_lines:   .asciz  "    address lines "
+s_addr_line:    .asciz  "    address line "
 s_no_effect:    .asciz  " has no effect"
 s_more_lines:   .asciz  " more address lines fail"
-s_not_tested:   .asciz  "  cells not tested: a data or address line failed"
-s_bad_cell:     .asciz  "  bad cell "
+s_not_tested:   .asciz  "    cells not tested: a data or address line failed"
+s_bad_cell:     .asciz  "    bad cell "
 s_wrote:        .asciz  ": wrote "
 s_read:         .asciz  ", read "
 s_more_cells:   .asciz  " more bad cells"

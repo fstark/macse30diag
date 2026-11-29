@@ -3,22 +3,22 @@ fault: scc_write(0, 0x1C, 0x65)
 ╔══════════════════════════════════════════════════════════════╗
 ║ SE/30 DIAG 0.6                                        PASS 1 ║
 ╟──────────────────────────────────────────────────────────────╢
-║ CPU and ROM       code is running                          ✓ ║
-║ ROM checksum      {STORED}                                 ✓ ║
-║ Video RAM         64K in UC6, UC7                          ✓ ║
-║ VIA1 UK12         registers, interrupt, clock 783 kHz      ✓ ║
-║ VIA2 UK11         registers, interrupt, clock 783 kHz      ✓ ║
-║ Main RAM          SIMM3+4: 4 x 1MB   SIMM1+2: 4 x 1MB      ✓ ║
-║ SCC UG12          registers, interrupt, clock 1.04 MHz     × ║
-║   clock 1.04 MHz, expected 3.67 MHz                          ║
-║ SCSI UI12         registers, bus lines                     ✓ ║
-║ Sound UE10        memory                                   ✓ ║
-║   tone played: if none was heard, check UB10, UB11, J11      ║
-║ SWIM UJ11         registers, drives on J8 and J6           ✓ ║
-║ Clock chip UK4    1 Hz, seconds, 2026-11-21 14:05          ✓ ║
-║ ADB UL11          controller, keyboard, mouse              ✓ ║
-║ FPU UI5           registers, arithmetic                    ✓ ║
-║ Video ROM UK6     checksum {VCRC}                        ✓ ║
+║ ✓ CPU and ROM       code is running                          ║
+║ ✓ ROM checksum      {STORED}                                 ║
+║ ✓ Video RAM         64K in UC6, UC7                          ║
+║ ✓ VIA1 UK12         registers, interrupt, clock 783 kHz      ║
+║ ✓ VIA2 UK11         registers, interrupt, clock 783 kHz      ║
+║ ✓ Main RAM          SIMM3+4: 4 x 1MB   SIMM1+2: 4 x 1MB      ║
+║ × SCC UG12          registers, interrupt, clock 1.04 MHz     ║
+║     clock 1.04 MHz, expected 3.67 MHz                        ║
+║ ✓ SCSI UI12         registers, bus lines                     ║
+║ ✓ Sound UE10        memory                                   ║
+║     tone played: if none was heard, check UB10, UB11, J11    ║
+║ ✓ SWIM UJ11         registers, drives on J8 and J6           ║
+║ ✓ Clock chip UK4    1 Hz, seconds, 2026-11-21 14:05          ║
+║ ✓ ADB UL11          controller, keyboard, mouse              ║
+║ ✓ FPU UI5           registers, arithmetic                    ║
+║ ✓ Video ROM UK6     checksum {VCRC}                        ║
 ║                                                              ║
 ║                                                              ║
 ║                                                              ║

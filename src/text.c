@@ -92,7 +92,7 @@ static int take_row(void)
         if (!overflowed) {
             overflowed = 1;
             blank_row(row);
-            put_at(row, 2, "and more not shown");
+            put_at(row, COL_EVIDENCE, "and more not shown");
             text_at(ROW_LAST, 0, row);
         }
         return -1;
@@ -130,7 +130,7 @@ static void capture_line(int row, const char *name, const char *found, const cha
     copy(cap->found, found, sizeof cap->found);
 }
 
-/* name at column 0, found at COL_FOUND, the verdict ending at the last column */
+/* the verdict, the name and what was found at their columns (M7) */
 void report_row(int row, const char *name, const char *found, const char *verdict)
 {
     char line[COLUMNS + 1];
@@ -141,9 +141,9 @@ void report_row(int row, const char *name, const char *found, const char *verdic
     }
 
     blank_row(line);
-    put_at(line, 0, name);
+    put_at(line, COL_VERDICT, verdict);
+    put_at(line, COL_NAME, name);
     put_at(line, COL_FOUND, found);
-    put_at(line, COLUMNS - len(verdict), verdict);
     text_at(row, 0, line);
 }
 
@@ -176,7 +176,7 @@ void evidence(const char *text)
     if (row < 0)
         return;
     blank_row(line);
-    put_at(line, 2, text);
+    put_at(line, COL_EVIDENCE, text);
     text_at(row, 0, line);
 }
 

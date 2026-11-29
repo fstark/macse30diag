@@ -109,7 +109,7 @@ static void came_and_went(const struct kept *k)
     put_dec(p, k->last);
     for (n = 0; line[n]; n++)
         ;
-    evidence(n <= COLUMNS - 2 ? line : rest);
+    evidence(n <= COLUMNS - COL_EVIDENCE ? line : rest);
 }
 
 int draw_kept(const struct kept *k, int force_fail)

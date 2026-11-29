@@ -281,16 +281,23 @@ static void bank_evidence(const struct bank *b, unsigned which)
         p = put_str(p, nz + no + nn == 1 ? ": data bit " : ": data bits ");
         if (kinds > 1) {
             p = put_list(p, z | o | n, lane);
-            put_str(p, " fail");
+            p = put_str(p, " fail");
         } else if (nz) {
             p = put_list(p, z, lane);
-            put_str(p, nz == 1 ? " reads 0 whatever is written" : " read 0");
+            p = put_str(p, nz == 1 ? " reads 0 whatever is written" : " read 0");
         } else if (no) {
             p = put_list(p, o, lane);
-            put_str(p, no == 1 ? " reads 1 whatever is written" : " read 1");
+            p = put_str(p, no == 1 ? " reads 1 whatever is written" : " read 1");
         } else {
             p = put_list(p, n, lane);
-            put_str(p, nn == 1 ? " does not follow writes" : " do not follow writes");
+            p = put_str(p, nn == 1 ? " does not follow writes" : " do not follow writes");
+        }
+        if (p - line > COLUMNS - COL_EVIDENCE) {    /* the count of bits instead (M7) */
+            p = put_str(line, sockets[which][lane]);
+            p = put_str(p, ": ");
+            p = put_dec(p, nz + no + nn);
+            put_str(p, kinds > 1 ? " data bits fail" : nz ? " data bits read 0"
+                       : no ? " data bits read 1" : " data bits do not follow writes");
         }
         evidence(line);
     }
