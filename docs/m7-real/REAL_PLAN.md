@@ -10,7 +10,7 @@ Spec: [REAL.md](REAL.md)
 | 3 | The 8×10 font and 34 rows | **Done** |
 | 4 | The verdict first | **Done** |
 | 5 | `~` for a test that came and went | **Done** |
-| 6 | ADB: the held reply collected | |
+| 6 | ADB: the held reply collected | **Done** |
 | 7 | The cell test on every bit | |
 | 8 | The clock chip's line, the title 0.7 and its hint | |
 | 9 | The interrupt button's patterns | |
@@ -24,7 +24,8 @@ From phase 1 on, both run with no variables on Fred's Linux machine (`local.mk`)
 
 ## Implementation notes
 
-(Filled in by the executor.)
+- Phase 1: `tools/bench.py` run by itself still uses `mame` unless `MAME` is set; `make test` passes `local.mk`'s.
+- Phase 6: before the fix `adb-held` failed with `× ADB UL11 controller`, `interrupt to VIA1 PB3 stays on`, `not tested: keyboard, mouse`: the board's own symptom of the first run. `adb_report` follows `adb_test` (`40006678`, `4000680c`).
 
 ---
 

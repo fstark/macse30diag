@@ -156,6 +156,16 @@ void adb_test(const struct result *via1, struct adb_result *r)
     *v(DDRB) = (uint8_t)((ddrb0 | 0x30) & ~PB3);
     *v(ACR) = (uint8_t)((acr0 & ~0x1C) | 0x0C);         /* shift in, on the controller's clock */
     (void)*v(SR);
+    /* PB3 on: a reply the controller holds from its own polling, as after
+       any Talk register 3 on the board (docs/probe/PROBE.md, round 2). It is
+       collected and dropped by a Talk to address 5, where no device is, at
+       most three times; still on, the line is stuck (M7: docs/m7-real/
+       REAL_DESIGN.md 5.5). */
+    for (d = 0; d < 3 && !(*v(ORB) & PB3); d++) {
+        int held;
+
+        (void)talk_once(0x5F, empty, &held);
+    }
     if (!(*v(ORB) & PB3)) {
         r->answers = 1;
         r->why = ADB_INT_ON;
