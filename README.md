@@ -2,7 +2,7 @@
 
 > **This project was written by an AI.** The code, the tests and the documents were written by Claude (Anthropic's AI) in Claude Code. A human, Fred, decided what to build, reviewed it and ran it on a real SE/30. If you are allergic to AI-written code, you can stop reading here, no hard feelings.
 
-A diagnostic ROM for the **Macintosh SE/30**. It goes on a programmable ROM SIMM in place of the Apple ROM. It tests the logic board, then writes what is wrong on the Mac's own screen, naming chips by the positions printed on the board, down to the data bit or address line. You need no second computer, no serial cable and no keyboard.
+A diagnostic ROM for the **Macintosh SE/30**. It goes on a programmable ROM SIMM in place of the Apple ROM. It tests the logic board, then writes what is wrong on the Mac's own screen, naming chips by the positions printed on the board, down to the data bit or address line.
 
 ![The report on a healthy SE/30, in MAME](docs/m7-real/clean.png)
 
@@ -21,7 +21,6 @@ Version 0.7.
 - **It has never been run on a broken board.** Reports from real repairs are very welcome, especially a photo of the screen with a description of the fault you found.
 - Known gaps:
   - The sound chip's playback speed and its interrupt are not checked on real hardware yet. The test beep plays, but its line only says the chip's memory works.
-  - The position printed on the board next to the video shift register (the 74LS166) is not known yet. Pattern 5 below names the chip only by its type.
 
 ## What you need
 
@@ -87,12 +86,12 @@ Press the **interrupt button** of the programmer's switch to show test patterns.
 2. Circles, for shape.
 3. Fine dots, for focus.
 4. White, for brightness.
-5. A staircase for the video shift register, the 74LS166 that turns each byte of video RAM into 8 pixels. Each step tests one of its input pins:
+5. A staircase for the video shift register, the 74LS166 at UE8 that turns each byte of video RAM into 8 pixels. Each step tests one of its input pins:
    - A pin stuck white empties its step in the top half.
    - A pin stuck black fills its step in the bottom half.
    - The step's label names the pin, and is placed so that a stuck pin never cuts the letters of its own label.
 
-![Pattern 5, the 74LS166 staircase](docs/m7-real/pattern-5.png)
+![Pattern 5, the staircase of the 74LS166 at UE8](docs/m7-real/pattern-5.png)
 
 ## What it does not do
 
