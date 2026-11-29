@@ -36,7 +36,7 @@ CFLAGS  := -m68030 -Os -std=c11 -ffreestanding -fno-builtin -fno-common \
            -Wall -Wextra -Werror -Isrc -c
 LIBGCC  := $(shell $(CC) -m68030 -print-libgcc-file-name)
 
-.PHONY: all roms roms-real test run clean
+.PHONY: all roms roms-real simm test run clean
 
 all: $(IMAGE)
 
@@ -96,6 +96,10 @@ ifneq ($(REALVROM),)
 	cp $(ROMDIR)/97221136.rom $(ROMDIR)/342s0440-b.bin $(REALDIR)/
 	cp "$(REALVROM)" $(REALDIR)/se30vrom.uk6
 endif
+
+# The ROM SIMM's four chip files, uc1.bin to uc4.bin, for the flash.
+simm: $(IMAGE) tools/simm.py
+	$(PYTHON) tools/simm.py split $(IMAGE) $(B)/simm
 
 test: all roms roms-real
 ifeq ($(ADBROM),)
