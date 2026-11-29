@@ -55,6 +55,17 @@ static int ism_w(const struct chip *c, unsigned n, uint8_t v)
     return probe_write8(reg(n), v);
 }
 
+/* On the board, the access that turns Q6 on (D) reads $FF, the next one (E)
+   the status: a register is selected by one access, read by the next (Fred's
+   SE/30, the investigation ROM, 2026-11-29: D FF, E 80, C FF on every lane).
+   MAME switches first and reads the new register at once (swim1.cpp:147-172):
+   selecting, then reading at E, gives the status on both. */
+static uint8_t status(void)
+{
+    (void)iwm(0xD);
+    return iwm(0xE);
+}
+
 /* A read in IWM mode is the status (bits 0-5 mostly 0, the mode being 0) or
    $FF-like (the data latch, idle): a majority over bits 0-5, so one stuck
    data bit cannot flip it. */
@@ -72,7 +83,7 @@ static int ff_like(uint8_t v)
    0: passed; else bit 4: no answer, bits 0-3: the line. */
 static uint8_t lines(void)
 {
-    if (ff_like(iwm(0xD))) {               /* L0: Q6 on, Q7 off: the status */
+    if (ff_like(status())) {               /* L0: Q6 on, Q7 off: the status */
         (void)iwm(0x8);                    /* the enable off: A2 stuck low turned D into 9 */
         return 0x10;
     }
@@ -102,6 +113,7 @@ static void mode_bits(struct result *r)
         uint8_t got;
 
         iwm_w(0xF, v[i]);
+        (void)iwm(0xE);                    /* Q7 off: selects the status */
         got = iwm(0xE) & 0x1F;
         r->zero |= (uint8_t)(v[i] & ~got);
         r->one |= (uint8_t)(~v[i] & got & 0x1F);
