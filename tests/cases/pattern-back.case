@@ -4,6 +4,7 @@ fault: press_at(6.0)
 fault: press_at(7.0)
 fault: press_at(8.0)
 fault: press_at(9.0)
+fault: press_at(10.0)
 ---
 ╔══════════════════════════════════════════════════════════════╗
 ║ SE/30 DIAG 0.7  Interrupt button: screen patterns     PASS 3 ║

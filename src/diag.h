@@ -270,6 +270,7 @@ void c_main(int rom_fault, uint32_t crc_read) __attribute__((noreturn));
 #define CRC_STORED_AT 0x4003FFFC    /* hw.inc CRC_STORED: the image's last long */
 void screen_frame(void);            /* page 2 cleared, the frame, the title */
 extern volatile uint32_t presses;   /* counted by nmi */
+extern const uint8_t font[];        /* build/font.S: 128 glyphs of 10 bytes */
 int  patterns_poll(void);           /* a press waiting? the patterns; 1 if shown */
 void patterns_redraw(void (*redraw)(void));     /* what brings the report back */
 

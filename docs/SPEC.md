@@ -110,7 +110,7 @@ Decided by Fred after the first runs on his SE/30 ([docs/m7-real/REAL.md](m7-rea
 - The beep always plays, timed by the ROM; the sound line gets ✓ when the chip's memory passes. Its sample rate and interrupt: later.
 - An 8×10 font, 34 rows; the frame's and the bar's characters fill the 10 lines.
 - The verdict first; `~` for a test that failed in some passes and passed in others.
-- The interrupt button shows four monitor patterns, one per press; the fifth press goes back to the report, the tests going on.
+- The interrupt button shows five patterns, one per press: four for the monitor, then one for the video shift register (Fred, 2026-11-29); the sixth press goes back to the report, the tests going on.
 - The cell test covers every data bit, also those the quick test found bad.
 
 ## Rules
@@ -206,7 +206,7 @@ A chip's line names it and its position, as the board prints them (`VIA1 UK12`):
 | no answer | chip select, power or a dead chip: they cannot be told apart |
 
 - A failure seen in any pass stays on the screen, with the evidence of every pass merged; when the test also passed in some pass, `~` and `came and went: failed in K of N passes, last in pass L`. `PASS n` counts the passes; the RAM zone counts its own RAM passes.
-- The interrupt button (M7): each press shows the next of four patterns for the monitor (a grid, circles, fine dots, white), served between two tests within about 2 s; the fifth press brings the report back and the tests go on.
+- The interrupt button (M7): each press shows the next of five patterns (a grid, circles, fine dots, white for the monitor; a staircase for the video shift register, the 74LS166), served between two tests within about 2 s; the sixth press brings the report back and the tests go on.
 - No key is needed at any point: ADB may be dead.
 
 ## Hardware facts used
@@ -225,6 +225,7 @@ Read on 2026-11-20 from MAME's source (`src/mame/apple/macii.cpp`) and the Retro
 | Registers after reset | MAME zeroes D0-D7, A0-A7, USP and MSP; the real 68030 leaves them undefined, so the ROM writes every register before reading it | `m68kcpu.cpp:2597-2606` |
 | Unmapped read | returns 0, with no bus error, in MAME | `addrmap.cpp:771`, `emumem_heun.cpp:8-17` |
 | Room left | the picture takes 21 888 bytes of page 2, so page 1 (32K) is free for the workspace | computed |
+| Video shift register | one 74LS166 shifts each byte of video RAM out as 8 pixels; its input H goes out first (the leftmost pixel of each byte), then G … A. DIP pins: A 2, B 3, C 4, D 5, E 10, F 11, G 12, H 14, QH 13. One on the board, a bit stuck black shows a dark line every 8 pixels (Fred, photo of an SE/30 with a broken trace, 2026-11-29). Its position on the board: open point 28 | TI SN74LS166A datasheet, rev. March 1988, p. 2-529 |
 | Video ROM | UK6 (341-0650, a 2764): 8K at `$FEFF E000`, a byte per address, on D24-D31 (pins 11-13, 15-19), A0-A12 on pins 10-3, 25, 24, 21, 23, 2. It ends in a declaration ROM's identification block (test pattern `$5A932BC7`, ByteLanes `$0F`) and checksum (rotate left 1, add the byte, the CRC field as 0): Fred's `se30vrom.uk6` checks as `4F71FF1A`, 2026-11-21 | `macii.cpp:916`, `1172-1173`; schematic pin matrices; Designing Cards and Drivers, 3rd ed., pp.156-160 |
 | VIA1, VIA2 | `$5000 0000`, `$5000 2000`, mirrored up to `$50F0 0000`; the ROM uses `$50F0 0000` and `$50F0 2000` | `macii.cpp:898-899`, wiki |
 | SCC | `$5000 4000`, mirrored to `$50F0 4000`: +0 B control, +2 A control, +4 B data, +6 A data; one register pointer for both channels; RR12/RR13 read back WR12/WR13; WR9 `0xC0` resets it; its timer clocked from RTxC (3.672 MHz on the board, 3.6864 MHz in MAME); interrupt level 4; local loopback in WR14 | `macii.cpp:900`, `944-945`; `z80scc.cpp:903-941`, `1205`, `1616-1628`, `2031-2050`, `2313-2338`; Guide Fig 10-5 p.369, Table 3-5 p.101 |
@@ -338,8 +339,9 @@ What only a run can settle. Each milestone adds its rows, and the last milestone
 | `J4` on the board | The board, by the DB-25. | Printed: as the screen says. Not: name the connector as printed. |
 | The SCSI interrupt and parity (open point 21) | At the board, if wanted: add the tests. | — |
 | The passes run | Leave it on 10 minutes. | `PASS` keeps counting and every line stays ✓: as designed. A line that turns × on a healthy board: a test that does not leave its chip as it found it. |
-| The interrupt switch (M7) | Which of the programmer's switch's two buttons is it? Press it once (the first pattern comes within about 2 s), then again, four times, then a fifth. | Patterns 1 to 4, then the report back, the passes going on: as designed. Two patterns for one press: the switch bounces past 300 ms; lengthen it. Nothing: the switch is not level 7 on this board. The tests start again from the checksum: that was the reset button. |
+| The interrupt switch (M7) | Which of the programmer's switch's two buttons is it? Press it once (the first pattern comes within about 2 s), then again, five times, then a sixth. | Patterns 1 to 5, then the report back, the passes going on: as designed. Two patterns for one press: the switch bounces past 300 ms; lengthen it. Nothing: the switch is not level 7 on this board. The tests start again from the checksum: that was the reset button. |
 | The grid (M7) | Pattern 1. | A thin white line outside the black frame on all four sides, close to the edges of the glass, the squares square: the monitor is set. A side with no white line: the picture is cut there (width, height or centring). Squares taller than wide, or the reverse: height or width. |
+| The shift register's staircase (M7) | Pattern 5; read the position printed next to the 74LS166 (open point 28). | Every step has its lines, above and below: as designed, and on a healthy board the pattern cannot show more. A step empty above or solid below on this board: the labels name the wrong pin, or the pin order is not H first. |
 | The tone, timed by the ROM (M7) | Listen once, at the first pass. | A beep of about a third of a second: as designed. A click only: the chip does not play at the ROM's pace; `TODO.md` item 4. |
 | ADB, the held reply (M7) | The ADB line over 10 passes, keyboard and mouse plugged in. | ✓ every pass: as designed. `~`: a held reply the ROM did not collect; its line says how often. `×` with `interrupt to VIA1 PB3 stays on` every pass: three collections are not enough on the real controller; `TODO.md`. |
 | The 8×10 text (M7) | Read the screen at arm's length. | Readable, the frame unbroken: as designed. |
@@ -402,6 +404,7 @@ M1 to M6 are done in MAME. M7 holds every run on the real SE/30.
 25. The real clock chip's edge (IM III's order: the rising one). A read command garbled on a broken PB0 could become a write: writing the protection first too would shield it (Fred decided one write, at the end).
 26. ADB on the real VIA and controller: the 50 µs wait after the command byte, the real devices' register 3 replies, whether the controller holds a reply at power on. **2026-11-29 (investigation ROM):** the waits work; the keyboard answers `6x 09`, the mouse `6x 01` (the first nibble's low bits random, as the protocol says); the controller holds a reply after a Talk register 3, and M7 collects it.
 27. A missing or dead FPU: a bus error from the glue (then `no answer`) or a hang.
+28. The video shift register's position on the board (the 74LS166 of pattern 5): to read on Fred's board and add to pattern 5's caption.
 
 ## References
 

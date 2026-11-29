@@ -1,7 +1,7 @@
 /* patterns.c: the interrupt button's screen patterns (M7). Each press shows
-   the next of four patterns for adjusting the monitor; the fifth goes back
-   to the report, and the tests carry on where they were. nmi (crt.S) only
-   counts the presses: they are served at the poll points of main.c and
+   the next of five patterns, four for the monitor and one for the video
+   shift register; the sixth goes back to the report, and the tests carry
+   on where they were. nmi (crt.S) only counts the presses: they are served at the poll points of main.c and
    cells.c, between two tests, never inside one.
    See docs/m7-real/REAL_DESIGN.md, sections 5.8 and 5.9. */
 #include "diag.h"
@@ -104,12 +104,34 @@ static void ring_line(unsigned y, uint8_t *buf)
         dot(buf, 256);
 }
 
-static const char *const caption[4] = {
-    "Pattern 1 of 4: grid, for size and centring",
-    "Pattern 2 of 4: circles, for shape",
-    "Pattern 3 of 4: fine dots, for focus",
-    "Pattern 4 of 4: white, for brightness",
+/* Pattern 5 (Fred, 2026-11-29): the video shift register, the 74LS166, one
+   on the board, which shifts each byte of video RAM out as 8 pixels. Its
+   input H goes out first, at the load, then G ... A (TI SN74LS166A
+   datasheet, rev. March 1988, p. 2-529: A to H toward QH, pin 13; DIP pins
+   A 2, B 3, C 4, D 5, E 10, F 11, G 12, H 14): pixel x mod 8 = k is pin
+   pins[k]. A staircase of 8 steps of 19 lines, 1-pixel lines 8 pixels
+   apart, the step k on pixel k: black on white above (a pin stuck white
+   empties its step), white on black below (a pin stuck black fills it).
+   The captions between the halves; labels and captions bold. */
+#define STEP        19
+#define HALF        (8 * STEP)          /* lines 0-151: the top half */
+#define BOTTOM      (LINES - HALF)      /* lines 190-341: the bottom half */
+#define MARGIN      12                  /* bytes: the labels' 96 pixels */
+
+static const char *const pins[8] = {
+    "pin 14 (H)", "pin 12 (G)", "pin 11 (F)", "pin 10 (E)",
+    "pin 5 (D)", "pin 4 (C)", "pin 3 (B)", "pin 2 (A)",
 };
+
+static const char *const caption[5] = {
+    "Pattern 1 of 5: grid, for size and centring",
+    "Pattern 2 of 5: circles, for shape",
+    "Pattern 3 of 5: fine dots, for focus",
+    "Pattern 4 of 5: white, for brightness",
+    "Pattern 5 of 5: 74LS166, a missing step = that pin stuck",
+};
+static const char next_s[] = "Press the interrupt button for the next pattern";
+static const char back_s[] = "Press the interrupt button to go back to the tests";
 
 static unsigned len(const char *s)
 {
@@ -118,6 +140,49 @@ static unsigned len(const char *s)
     while (s[n])
         n++;
     return n;
+}
+
+/* Line r of the glyphs of s, bold, at byte col of a line buffer, inverted
+   when inv is $FF. Bold: a pixel also lights its right neighbour, but never
+   one that closes a one-pixel gap, so m and w stay letters. */
+static void bold_text(uint8_t *buf, unsigned col, unsigned r, const char *s, uint8_t inv)
+{
+    unsigned i;
+
+    for (i = 0; s[i]; i++) {
+        unsigned b = font[10 * (uint8_t)s[i] + r];
+
+        buf[col + i] = (uint8_t)((b | ((b >> 1) & ~(b << 1))) ^ inv);
+    }
+}
+
+static void bold_centred(uint8_t *buf, unsigned r, const char *s)
+{
+    bold_text(buf, (64 - len(s)) / 2, r, s, 0);
+}
+
+static void shift_line(unsigned y, uint8_t *buf)
+{
+    uint8_t inv;
+    unsigned k, i, r;
+
+    if (y >= HALF && y < BOTTOM) {      /* the captions, on white */
+        r = y - HALF;
+        if (r >= 7 && r < 17)
+            bold_centred(buf, r - 7, caption[4]);
+        if (r >= 21 && r < 31)
+            bold_centred(buf, r - 21, back_s);
+        return;
+    }
+    inv = y >= BOTTOM ? 0xFF : 0;
+    r = y - (inv ? BOTTOM : 0);
+    k = r / STEP;
+    memset(buf, inv, LINE_BYTES);
+    for (i = MARGIN; i < LINE_BYTES; i++)
+        buf[i] = (uint8_t)((0x80 >> k) ^ inv);
+    r = r % STEP;
+    if (r >= 5 && r < 15)
+        bold_text(buf, 1, r - 5, pins[k], inv);
 }
 
 /* A caption centred on the screen's 64 columns; text_at's column 0 is the
@@ -140,14 +205,17 @@ static void draw(unsigned k)
             ring_line(y, buf);
         else if (k == 3)
             memset(buf, y & 1 ? 0x55 : 0xAA, LINE_BYTES);
+        else if (k == 5)
+            shift_line(y, buf);
         put_line(y, buf);
     }
-    centred(14, caption[k - 1]);       /* lines 141-160: between two grid lines */
-    centred(15, k < 4 ? "Press the interrupt button for the next pattern"
-                      : "Press the interrupt button to go back to the tests");
+    if (k < 5) {
+        centred(14, caption[k - 1]);   /* lines 141-160 */
+        centred(15, next_s);
+    }
 }
 
-/* A press waiting: the four patterns, a press each, then the report back.
+/* A press waiting: the five patterns, a press each, then the report back.
    The wait for a press is the user's and has no bound: power off ends it as
    a press does (design 5.8). 1 when the patterns were shown. */
 int patterns_poll(void)
@@ -156,7 +224,7 @@ int patterns_poll(void)
 
     if (!presses)
         return 0;
-    for (k = 1; k <= 4; k++) {
+    for (k = 1; k <= 5; k++) {
         draw(k);
         busy_loop(DEBOUNCE);            /* a switch that bounces: one press */
         presses = 0;

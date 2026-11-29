@@ -30,7 +30,7 @@ src/text.c            report_row and evidence at the new columns; the
                       zone's and the summary's last text kept
 src/keep.c            ~ for came and went
 src/main.c            the poll point; redraw_all()
-src/patterns.c        new: the four patterns and the wait for a press
+src/patterns.c        new: the five patterns and the wait for a press
 src/cells.c           every bit tested, counted per SIMM; a poll point per
                       sweep; 56 columns
 src/ram.c             the count form of a data-bit line past 56 columns
@@ -196,10 +196,11 @@ The wait for a press is the user's: rule 2 (never hangs) is about the hardware, 
 
 | k | Pattern | Caption, rows 14 and 15 (lines 141-160; on pattern 1 it cuts the grid line at y 141 under the text), centred |
 |---|---|---|
-| 1 | white; the edge pixels white, a frame one pixel in (x 1 and 510, y 1 and 340), squares of 28 by 28 pixels from the frame, mirrored about the centre: x 29 … 225 and 286 … 482, y 29 … 141 and 200 … 312; the pixels left in the middle make black centre bars, x 253-258 (6 pixels) and y 169-172 (4 pixels) (Fred, 2026-11-29) | `Pattern 1 of 4: grid, for size and centring` / `Press the interrupt button for the next pattern` |
-| 2 | white; rings of radius 160 and 80 at the centre (256, 171), radius 40 at (48, 48), (463, 48), (48, 293), (463, 293); a cross at the centre | `Pattern 2 of 4: circles, for shape` / same |
-| 3 | dots: lines alternate `$AA` and `$55` | `Pattern 3 of 4: fine dots, for focus` / same |
-| 4 | white: every byte 0 | `Pattern 4 of 4: white, for brightness` / `Press the interrupt button to go back to the tests` |
+| 1 | white; the edge pixels white, a frame one pixel in (x 1 and 510, y 1 and 340), squares of 28 by 28 pixels from the frame, mirrored about the centre: x 29 … 225 and 286 … 482, y 29 … 141 and 200 … 312; the pixels left in the middle make black centre bars, x 253-258 (6 pixels) and y 169-172 (4 pixels) (Fred, 2026-11-29) | `Pattern 1 of 5: grid, for size and centring` / `Press the interrupt button for the next pattern` |
+| 2 | white; rings of radius 160 and 80 at the centre (256, 171), radius 40 at (48, 48), (463, 48), (48, 293), (463, 293); a cross at the centre | `Pattern 2 of 5: circles, for shape` / same |
+| 3 | dots: lines alternate `$AA` and `$55` | `Pattern 3 of 5: fine dots, for focus` / same |
+| 4 | white: every byte 0 | `Pattern 4 of 5: white, for brightness` / same |
+| 5 | the video shift register, the 74LS166 (Fred, 2026-11-29): 8 steps of 19 lines, a 1-pixel line every 8 pixels from x 96, the step k on pixel x mod 8 = k, so on input H, G … A (the hardware facts); lines 0-151 black on white, 190-341 white on black; each step labelled at x 8 with its pin, `pin 14 (H)` … `pin 2 (A)`, bold (a pixel also lights its right neighbour unless that closes a one-pixel gap), inverted below | bold, on white, lines 159-168 and 173-182: `Pattern 5 of 5: 74LS166, a missing step = that pin stuck` / `Press the interrupt button to go back to the tests` |
 
 A ring on line y: the pixels x whose distance to the centre is within half a pixel of r, both sides: with `dy = y - cy`, `x - cx` from `isqrt(4r² - 4r + 1 - 4dy²) / 2` (inner edge, 0 when negative) to `isqrt(4r² + 4r + 1 - 4dy²) / 2` (outer), integers only (`isqrt` by bisection, 32 bits).
 
@@ -329,11 +330,11 @@ The rows below a removed line move up one. `rtc-battery`'s date line by hand.
 
 **`pattern-back`**: `passes: 3`, five `press_at`: 2.0, 6.0, 7.0, 8.0, 9.0 s. The first is served at a poll point (up to a pass of chip tests later, about 2 s, then 300 ms of debounce), so the second comes 4 s after it; the others come while a pattern waits, served at once. `press_at(t)`: at emulated time t, the bench stacks a format-0 frame (SR, PC, `$007C`) below SP, sets SR to supervisor with mask 7 and PC to the long at VBR + `$7C`: the ROM's `nmi`. Expected: `passes-3`'s screen, as converted: no fault, the report as with no press.
 
-**`pattern-4`**: `passes: 2`, four `press_at`: 2.0, 6.0, 7.0, 8.0 s. Pass 2 never ends: the bench takes the picture at its limit, 66 s, on pattern 4. Expected: 34 rows of spaces but rows 14 and 15, pattern 4's two captions centred (`screen.py` reads them on the white screen; every other cell is blank, the space glyph). It fails if `press_at` does nothing, which `pattern-back` cannot show.
+**`pattern-4`**: `passes: 2`, four `press_at`: 2.0, 6.0, 7.0, 8.0 s. Pass 2 never ends: the bench takes the picture at its limit, 66 s, on pattern 4. Expected: 34 rows of spaces but rows 14 and 15, pattern 4's two captions centred (from pattern 5, 2026-11-29: `Pattern 4 of 5` and the next-pattern line; `pattern-back` presses a sixth time at 10.0 s; pattern 5 has no case, `screen.py` cannot read bold text off the rows) (`screen.py` reads them on the white screen; every other cell is blank, the space glyph). It fails if `press_at` does nothing, which `pattern-back` cannot show.
 
 ### 9.4 Pictures
 
-MAME's pictures of the four patterns (a run with one, two, three, four presses), saved as `docs/m7-real/pattern-1.png` to `pattern-4.png`, and of the case with no fault, `docs/m7-real/clean.png`.
+MAME's pictures of the five patterns (a run with one to five presses), saved as `docs/m7-real/pattern-1.png` to `pattern-5.png`, and of the case with no fault, `docs/m7-real/clean.png`.
 
 ### 9.5 For the real SE/30
 
@@ -341,8 +342,9 @@ Rows added to SPEC.md:
 
 | What | Look at | What each outcome means |
 |---|---|---|
-| The interrupt switch | Which of the programmer's switch's two buttons is it? Press it once (the first pattern comes within about 2 s), then again, four times, then a fifth. | Patterns 1 to 4, then the report back, the passes going on: as designed. Two patterns for one press: the switch bounces past 300 ms; lengthen it. Nothing: the switch is not level 7 on this board. The tests start again from the checksum: that was the reset button. |
+| The interrupt switch | Which of the programmer's switch's two buttons is it? Press it once (the first pattern comes within about 2 s), then again, five times, then a sixth. | Patterns 1 to 5, then the report back, the passes going on: as designed. Two patterns for one press: the switch bounces past 300 ms; lengthen it. Nothing: the switch is not level 7 on this board. The tests start again from the checksum: that was the reset button. |
 | The grid | Pattern 1. | A thin white line outside the black frame on all four sides, close to the edges of the glass, the squares square: the monitor is set. A side with no white line: the picture is cut there (width, height or centring). Squares taller than wide, or the reverse: height or width. |
+| The shift register's staircase | Pattern 5; read the position printed next to the 74LS166 (SPEC open point 28). | Every step has its lines, above and below: as designed, and on a healthy board the pattern cannot show more. A step empty above or solid below on this board: the labels name the wrong pin, or the pin order is not H first. |
 | The tone | Listen once, at the first pass. | A beep of about a third of a second: as designed. A click only: the chip does not play at the ROM's pace; `TODO.md` item 4. |
 | ADB | The ADB line over 10 passes, keyboard and mouse plugged in. | ✓ every pass: as designed. `~`: a held reply the ROM did not collect; its line says how often. `×` with `interrupt to VIA1 PB3 stays on` every pass: three collections are not enough on the real controller; `TODO.md`. |
 | The 8×10 text | Read the screen at arm's length. | Readable, the frame unbroken: as designed. |

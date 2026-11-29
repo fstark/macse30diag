@@ -97,5 +97,5 @@ The button of the SE/30's programmer's switch that raises a level-7 interrupt (w
 _Avoid_: NMI, programmer's key (on the screen)
 
 **Screen pattern**:
-One of the four pictures the interrupt button shows for adjusting the monitor: a grid, circles, fine dots, white.
+One of the five pictures the interrupt button shows: a grid, circles, fine dots and white for adjusting the monitor, and a staircase of 1-pixel lines for the video shift register (the 74LS166), one step per input pin.
 _Avoid_: calibration pattern, test pattern (a test is something else)
